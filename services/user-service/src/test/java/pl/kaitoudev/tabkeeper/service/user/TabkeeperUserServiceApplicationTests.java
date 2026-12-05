@@ -1,11 +1,37 @@
 package pl.kaitoudev.tabkeeper.service.user;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
+import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest
-class TabkeeperUserServiceApplicationTests {
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.jdbc.Sql;
+import pl.kaitoudev.tabkeeper.service.user.domain.entity.User;
+import pl.kaitoudev.tabkeeper.service.user.domain.service.UserService;
+
+@SpringBootTest(properties = "spring.grpc.server.port=0")
+@Sql(
+    scripts = "classpath:sql/user/cleanup.sql",
+    executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD)
+class TabkeeperUserServiceApplicationTests extends AbstractTestcontainersTest {
+  private static final UUID SEEDED_USER_ID =
+      UUID.fromString("11111111-1111-1111-1111-111111111111");
+
+  @Autowired private UserService userService;
 
   @Test
   void contextLoads() {}
+
+  @Test
+  @Sql(scripts = "classpath:sql/user/get-user-by-id.sql")
+  void getUserByIdReturnsSeededUser() {
+    Optional<User> user = userService.getUserById(SEEDED_USER_ID);
+
+    assertThat(user).isPresent();
+    assertThat(user.get().getId()).isEqualTo(SEEDED_USER_ID);
+    assertThat(user.get().getEmail()).isEqualTo("test.user@example.com");
+    assertThat(user.get().getDisplayName()).isEqualTo("Test User");
+  }
 }
