@@ -121,36 +121,40 @@ public class GroupInvitationService {
   private void publishInvitationSentNotification(GroupInvitation groupInvitation) {
     Instant now = Instant.now();
 
-    GroupInvitationCreatedEvent event = GroupInvitationCreatedEvent.builder()
-        .eventId(UUID.randomUUID())
-        .groupId(groupInvitation.getGroup().getId())
-        .invitationId(groupInvitation.getId())
-        .invitedUserId(groupInvitation.getInvitedUser())
-        .invitedByUserId(groupInvitation.getInvitedBy())
-        .groupName(groupInvitation.getGroup().getName())
-        .occurredAt(now)
-        .createdAt(now)
-        .build();
+    GroupInvitationCreatedEvent event =
+        GroupInvitationCreatedEvent.builder()
+            .eventId(UUID.randomUUID())
+            .groupId(groupInvitation.getGroup().getId())
+            .invitationId(groupInvitation.getId())
+            .invitedUserId(groupInvitation.getInvitedUser())
+            .invitedByUserId(groupInvitation.getInvitedBy())
+            .groupName(groupInvitation.getGroup().getName())
+            .occurredAt(now)
+            .createdAt(now)
+            .build();
 
     notificationEventPublisher.publishAfterCommit(event, QueueNames.GROUPINVITE_CREATED);
-    log.info("{}@ID={} created for publishing: {}", event.getEventType(), event.getEventId(), event);
+    log.info(
+        "{}@ID={} created for publishing: {}", event.getEventType(), event.getEventId(), event);
   }
 
   private void publishInvitationAcceptedNotification(GroupInvitation groupInvitation) {
     Instant now = Instant.now();
 
-    GroupInvitationAcceptedEvent event = GroupInvitationAcceptedEvent.builder()
-        .eventId(UUID.randomUUID())
-        .groupId(groupInvitation.getGroup().getId())
-        .invitationId(groupInvitation.getId())
-        .groupName(groupInvitation.getGroup().getName())
-        .invitedUserId(groupInvitation.getInvitedUser())
-        .invitedByUserId(groupInvitation.getInvitedBy())
-        .acceptedAt(now)
-        .occurredAt(now)
-        .build();
+    GroupInvitationAcceptedEvent event =
+        GroupInvitationAcceptedEvent.builder()
+            .eventId(UUID.randomUUID())
+            .groupId(groupInvitation.getGroup().getId())
+            .invitationId(groupInvitation.getId())
+            .groupName(groupInvitation.getGroup().getName())
+            .invitedUserId(groupInvitation.getInvitedUser())
+            .invitedByUserId(groupInvitation.getInvitedBy())
+            .acceptedAt(now)
+            .occurredAt(now)
+            .build();
 
     notificationEventPublisher.publishAfterCommit(event, QueueNames.GROUPINVITE_ACCEPTED);
-    log.info("{}@ID={} created for publishing: {}", event.getEventType(), event.getEventId(), event);
+    log.info(
+        "{}@ID={} created for publishing: {}", event.getEventType(), event.getEventId(), event);
   }
 }

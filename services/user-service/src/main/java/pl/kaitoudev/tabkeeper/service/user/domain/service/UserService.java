@@ -61,16 +61,18 @@ public class UserService {
   private void publishUserCreatedNotification(User createdUser) {
     Instant now = Instant.now();
 
-    UserCreatedEvent event = UserCreatedEvent.builder()
-        .eventId(UUID.randomUUID())
-        .occurredAt(now)
-        .userId(createdUser.getId())
-        .displayName(createdUser.getDisplayName())
-        .email(createdUser.getEmail())
-        .createdAt(now)
-        .build();
+    UserCreatedEvent event =
+        UserCreatedEvent.builder()
+            .eventId(UUID.randomUUID())
+            .occurredAt(now)
+            .userId(createdUser.getId())
+            .displayName(createdUser.getDisplayName())
+            .email(createdUser.getEmail())
+            .createdAt(now)
+            .build();
 
     notificationEventPublisher.publishAfterCommit(event, QueueNames.USER_CREATED);
-    log.info("{}@ID={} created for publishing: {}", event.getEventType(), event.getEventId(), event);
+    log.info(
+        "{}@ID={} created for publishing: {}", event.getEventType(), event.getEventId(), event);
   }
 }
