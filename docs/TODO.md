@@ -10,6 +10,7 @@ Keep the current REST-to-gRPC gateway; no gateway-framework migration.
 - [ ] **Caching — optional within Required #2:** choose suitable lookup/calculation caches, define expiry/invalidation, and test freshness; avoid stale authorization decisions or financial results.
 - [ ] **#14 Monitoring and Logging — For Volunteers:** build on existing logs/Dozzle with useful service metrics and dashboards; verify that logs are correlated and exclude secrets.
 - [ ] **#10 Distributed Tracing — For Volunteers:** instrument REST, gRPC, and RabbitMQ flows and demonstrate an end-to-end trace in a tracing backend.
+- [ ] **#17 Security Best Practices — For Volunteers (last planned extra):** add TLS for the public API and internal token-bearing connections; decide certificate provisioning and trust configuration before implementation. mTLS is not yet agreed.
 - [ ] Document each addition, its configuration, and a reproducible verification scenario in the README/report.
 
 ## Finish and submit
