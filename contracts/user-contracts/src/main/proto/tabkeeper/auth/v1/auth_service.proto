@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+import "google/protobuf/timestamp.proto";
+
+package tabkeeper.auth.v1;
+
+option java_package = "pl.kaitoudev.tabkeeper.proto.auth.v1";
+option java_multiple_files = true;
+
+// Authentication is separate from the user/profile service.
+service AuthService {
+  rpc Login(LoginRequest) returns (AuthTokenResponse);
+  rpc Refresh(RefreshTokenRequest) returns (AuthTokenResponse);
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+}
+
+message LoginRequest {
+  string email = 1;
+  string password = 2;
+}
+
+// The refresh token is a credential: never log or publish it.
+message RefreshTokenRequest {
+  string refresh_token = 1;
+}
+
+message LogoutRequest {
+  string refresh_token = 1;
+}
+
+message LogoutResponse {}
+
+message AuthTokenResponse {
+  string access_token = 1;
+  string token_type = 2;
+  google.protobuf.Timestamp access_expires_at = 3;
+  string refresh_token = 4;
+  // Absolute session expiry; rotation does not extend it.
+  google.protobuf.Timestamp refresh_expires_at = 5;
+}
