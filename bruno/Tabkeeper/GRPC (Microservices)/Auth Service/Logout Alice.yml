@@ -1,0 +1,25 @@
+info:
+  name: Logout Alice
+  type: grpc
+  seq: 5
+
+grpc:
+  url: "{{urlUserService}}"
+  method: /tabkeeper.auth.v1.AuthService/Logout
+  methodType: unary
+  protoFilePath: ../../contracts/user-contracts/src/main/proto/tabkeeper/auth/v1/auth_service.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "refresh_token": "{{aliceRefreshToken}}"
+        }
+
+runtime:
+  scripts:
+    - type: grpc:after-call-end
+      code: |
+        if (bru.grpc.response.statusCode === 0) {
+          bru.deleteVar("aliceAccessToken");
+          bru.deleteVar("aliceRefreshToken");
+        }

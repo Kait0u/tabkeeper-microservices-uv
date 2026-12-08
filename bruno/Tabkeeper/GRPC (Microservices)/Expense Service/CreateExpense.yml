@@ -12,22 +12,22 @@ grpc:
     - title: message 1
       message: |-
         {
-          "group_id": "862420bb-4381-48e0-a029-ae16a86c5192",
-          "paying_user_id": "948f125a-666f-484d-a755-49c826a3e2a4",
+          "group_id": "{{groupId}}",
+          "paying_user_id": "{{aliceUserId}}",
           "money_amount": {
             "value": "100.00",
             "currency": "USD"
           },
           "allocations": [
             {
-              "user_id": "948f125a-666f-484d-a755-49c826a3e2a4",
+              "user_id": "{{aliceUserId}}",
               "amount": {
                 "value": "60.00",
                 "currency": "USD"
               }
             },
             {
-              "user_id": "7e0959d7-8c79-42e4-8481-3cc8f294c4b4",
+              "user_id": "{{bobUserId}}",
               "amount": {
                 "value": "40.00",
                 "currency": "USD"
@@ -35,4 +35,14 @@ grpc:
             }
           ]
         }
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{aliceAccessToken}}"
+
+runtime:
+  scripts:
+    - type: grpc:after-message-receive
+      code: |
+        const data = bru.grpc.response.message.data;
+
+        bru.setVar("expenseId", data.expenseId ?? data.expense_id);

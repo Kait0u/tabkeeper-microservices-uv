@@ -12,7 +12,9 @@ grpc:
     - title: message 1
       message: |-
         {
-          "group_id": "862420bb-4381-48e0-a029-ae16a86c5192",
-          "repayment_id": "00000000-0000-0000-0000-000000000000"
+          "group_id": "{{groupId}}",
+          "repayment_id": "{{repaymentId}}"
         }
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{bobAccessToken}}"

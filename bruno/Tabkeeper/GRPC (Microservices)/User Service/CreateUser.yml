@@ -12,8 +12,16 @@ grpc:
     - title: message 1
       message: |-
         {
-          "display_name": "Celine",
-          "email": "celine@celinemail.com",
-          "password": "CelinePassword"
+          "display_name": "Alice",
+          "email": "alice-{{$guid}}@example.com",
+          "password": "WorkflowPassword123!"
         }
-  auth: inherit
+
+runtime:
+  scripts:
+    - type: grpc:after-message-receive
+      code: |
+        const data = bru.grpc.response.message.data;
+
+        bru.setVar("aliceUserId", data.userId ?? data.user_id);
+        bru.setVar("aliceEmail", data.email);

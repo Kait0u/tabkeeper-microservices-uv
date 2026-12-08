@@ -8,9 +8,11 @@ http:
   url: http://localhost:8080/api/v1/users/:userId
   params:
     - name: userId
-      value: 948f125a-666f-484d-a755-49c826a3e2a4
+      value: "{{aliceUserId}}"
       type: path
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{aliceAccessToken}}"
 
 settings:
   encodeUrl: true

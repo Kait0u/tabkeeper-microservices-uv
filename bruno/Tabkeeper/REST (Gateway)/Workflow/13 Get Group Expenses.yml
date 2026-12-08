@@ -1,0 +1,28 @@
+info:
+  name: 13 Get Group Expenses
+  type: http
+  seq: 13
+
+http:
+  method: GET
+  url: http://localhost:8080/api/v1/groups/{{groupId}}/expenses
+  auth:
+    type: bearer
+    token: "{{aliceAccessToken}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Group history contains the new expense", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody()).to.have.length(1);
+          expect(res.getBody()[0].expenseId).to.equal(bru.getVar("expenseId"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

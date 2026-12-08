@@ -1,0 +1,32 @@
+info:
+  name: AuthenticateService
+  type: grpc
+  seq: 7
+
+grpc:
+  url: "{{urlUserService}}"
+  method: /tabkeeper.auth.v1.AuthService/AuthenticateService
+  methodType: unary
+  protoFilePath: ../../contracts/user-contracts/src/main/proto/tabkeeper/auth/v1/auth_service.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "client_id": "{{serviceClientId}}",
+          "client_secret": "{{serviceClientSecret}}"
+        }
+
+runtime:
+  scripts:
+    - type: grpc:after-message-receive
+      code: |
+        const data = bru.grpc.response.message.data;
+
+        bru.setVar("serviceAccessToken", data.accessToken ?? data.access_token);
+
+docs: |-
+  Supply serviceClientId and serviceClientSecret locally using Bruno secret variables.
+  The ID must be expense-service or notification-service and its secret must match
+  the digest configured in User Service. Never commit or export actual credentials.
+  To inspect receiver grants, override a lookup request's bearer token with
+  {{serviceAccessToken}}; machine tokens do not impersonate Alice or Bob.

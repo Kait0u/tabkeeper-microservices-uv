@@ -12,8 +12,18 @@ grpc:
     - title: message 1
       message: |-
         {
-          "owner_id": "948f125a-666f-484d-a755-49c826a3e2a4",
+          "owner_id": "{{aliceUserId}}",
           "group_name": "AliceGroup01",
           "currency_code": "USD"
         }
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{aliceAccessToken}}"
+
+runtime:
+  scripts:
+    - type: grpc:after-message-receive
+      code: |
+        const data = bru.grpc.response.message.data;
+
+        bru.setVar("groupId", data.groupId ?? data.group_id);

@@ -1,0 +1,15 @@
+info:
+  name: Find User By Email
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: http://localhost:8080/api/v1/users/lookup?email={{bobEmail}}
+  params:
+    - name: email
+      value: "{{bobEmail}}"
+      type: query
+  auth:
+    type: bearer
+    token: "{{aliceAccessToken}}"

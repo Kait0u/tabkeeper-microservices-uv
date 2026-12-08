@@ -8,9 +8,11 @@ http:
   url: http://localhost:8080/api/v1/expenses/:expenseId
   params:
     - name: expenseId
-      value: 00000000-0000-0000-0000-000000000000
+      value: "{{expenseId}}"
       type: path
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{aliceAccessToken}}"
 
 settings:
   encodeUrl: true

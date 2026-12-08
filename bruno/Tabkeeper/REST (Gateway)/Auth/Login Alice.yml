@@ -1,0 +1,24 @@
+info:
+  name: Login Alice
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:8080/api/v1/auth/login
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{aliceEmail}}",
+        "password": "WorkflowPassword123!"
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 200) {
+          bru.setVar("aliceAccessToken", res.getBody().accessToken);
+          bru.setVar("aliceRefreshToken", res.getBody().refreshToken);
+        }

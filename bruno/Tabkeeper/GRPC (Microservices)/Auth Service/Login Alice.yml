@@ -1,0 +1,26 @@
+info:
+  name: Login Alice
+  type: grpc
+  seq: 1
+
+grpc:
+  url: "{{urlUserService}}"
+  method: /tabkeeper.auth.v1.AuthService/Login
+  methodType: unary
+  protoFilePath: ../../contracts/user-contracts/src/main/proto/tabkeeper/auth/v1/auth_service.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "email": "{{aliceEmail}}",
+          "password": "WorkflowPassword123!"
+        }
+
+runtime:
+  scripts:
+    - type: grpc:after-message-receive
+      code: |
+        const data = bru.grpc.response.message.data;
+
+        bru.setVar("aliceAccessToken", data.accessToken ?? data.access_token);
+        bru.setVar("aliceRefreshToken", data.refreshToken ?? data.refresh_token);

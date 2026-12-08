@@ -8,6 +8,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.client.ServiceInstance;
 import org.springframework.cloud.client.discovery.DiscoveryClient;
 import pl.kaitoudev.tabkeeper.proto.auth.v1.AuthServiceGrpc;
@@ -17,6 +18,7 @@ import pl.kaitoudev.tabkeeper.shared.security.exception.ServiceAuthenticationExc
 import pl.kaitoudev.tabkeeper.shared.security.grpc.BearerTokenCallCredentials;
 
 /** Obtains and caches short-lived machine tokens without retaining a second business RPC channel. */
+@Slf4j
 public final class ServiceTokenClient {
   /** Eureka identity of the token issuer. */
   private static final String AUTH_SERVICE_ID = "tabkeeper-user-service";
@@ -104,6 +106,9 @@ public final class ServiceTokenClient {
 
       accessToken = response.getAccessToken();
       expiresAt = expiry;
+
+      log.info("Obtained new service access token: clientId={}, expiresAt={}",
+          properties.id(), expiresAt);
     } finally {
       channel.shutdownNow();
     }

@@ -11,10 +11,18 @@ http:
     data: |-
       {
         "displayName": "Alice",
-        "email": "alice@alicemail.com",
-        "password": "VeryCoolPassword123"
+        "email": "alice-{{$guid}}@example.com",
+        "password": "WorkflowPassword123!"
       }
-  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar("aliceUserId", res.getBody().userId);
+          bru.setVar("aliceEmail", res.getBody().email);
+        }
 
 settings:
   encodeUrl: true

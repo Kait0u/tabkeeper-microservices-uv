@@ -1,0 +1,43 @@
+info:
+  name: 22 Refresh Bob
+  type: grpc
+  seq: 22
+
+grpc:
+  url: "{{urlUserService}}"
+  method: /tabkeeper.auth.v1.AuthService/Refresh
+  methodType: unary
+  protoFilePath: ../../contracts/user-contracts/src/main/proto/tabkeeper/auth/v1/auth_service.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "refresh_token": "{{bobRefreshToken}}"
+        }
+
+runtime:
+  scripts:
+    - type: grpc:before-call-start
+      code: |
+        bru.setVar("bobPreviousRefreshToken", bru.getVar("bobRefreshToken"));
+    - type: grpc:after-message-receive
+      code: |
+        const data = bru.grpc.response.message.data;
+        const accessToken = data.accessToken ?? data.access_token;
+        const refreshToken = data.refreshToken ?? data.refresh_token;
+
+        test("Bob's refresh credential rotates independently", function () {
+          expect(accessToken).to.be.a("string").and.not.empty;
+          expect(refreshToken).to.be.a("string").and.not.empty;
+          expect(refreshToken).not.to.equal(bru.getVar("bobPreviousRefreshToken"));
+        });
+
+        bru.setVar("bobAccessToken", accessToken);
+        bru.setVar("bobRefreshToken", refreshToken);
+    - type: grpc:after-call-end
+      code: |
+        test("Refresh Bob succeeds", function () {
+          expect(bru.grpc.response.statusCode).to.equal(0);
+        });
+
+        bru.deleteVar("bobPreviousRefreshToken");

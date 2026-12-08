@@ -14,13 +14,13 @@ http:
         "email": "bob-{{$guid}}@example.com",
         "password": "WorkflowPassword123!"
       }
-  auth: inherit
 
 runtime:
   scripts:
     - type: after-response
       code: |-
         bru.setVar("bobUserId", res.getBody().userId);
+        bru.setVar("bobEmail", res.getBody().email);
     - type: tests
       code: |-
         test("Bob is created", function () {

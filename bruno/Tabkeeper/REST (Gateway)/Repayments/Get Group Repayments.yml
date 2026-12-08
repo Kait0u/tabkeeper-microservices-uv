@@ -8,9 +8,11 @@ http:
   url: http://localhost:8080/api/v1/groups/:groupId/repayments
   params:
     - name: groupId
-      value: 862420bb-4381-48e0-a029-ae16a86c5192
+      value: "{{groupId}}"
       type: path
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{aliceAccessToken}}"
 
 settings:
   encodeUrl: true

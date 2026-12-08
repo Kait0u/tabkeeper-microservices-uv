@@ -1,0 +1,26 @@
+info:
+  name: Login Bob
+  type: grpc
+  seq: 2
+
+grpc:
+  url: "{{urlUserService}}"
+  method: /tabkeeper.auth.v1.AuthService/Login
+  methodType: unary
+  protoFilePath: ../../contracts/user-contracts/src/main/proto/tabkeeper/auth/v1/auth_service.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "email": "{{bobEmail}}",
+          "password": "WorkflowPassword123!"
+        }
+
+runtime:
+  scripts:
+    - type: grpc:after-message-receive
+      code: |
+        const data = bru.grpc.response.message.data;
+
+        bru.setVar("bobAccessToken", data.accessToken ?? data.access_token);
+        bru.setVar("bobRefreshToken", data.refreshToken ?? data.refresh_token);

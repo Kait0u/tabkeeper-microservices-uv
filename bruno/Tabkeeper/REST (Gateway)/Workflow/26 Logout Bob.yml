@@ -1,0 +1,28 @@
+info:
+  name: 26 Logout Bob
+  type: http
+  seq: 26
+
+http:
+  method: POST
+  url: http://localhost:8080/api/v1/auth/logout
+  body:
+    type: json
+    data: |-
+      {
+        "refreshToken": "{{bobRefreshToken}}"
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 204) {
+          bru.deleteVar("bobAccessToken");
+          bru.deleteVar("bobRefreshToken");
+        }
+    - type: tests
+      code: |-
+        test("Bob logs out his independent refreshed session", function () {
+          expect(res.getStatus()).to.equal(204);
+        });

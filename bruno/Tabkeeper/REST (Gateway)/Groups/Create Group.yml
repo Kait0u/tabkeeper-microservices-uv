@@ -10,11 +10,21 @@ http:
     type: json
     data: |-
       {
-        "ownerId": "948f125a-666f-484d-a755-49c826a3e2a4",
+        "ownerId": "{{aliceUserId}}",
         "groupName": "AliceGroup01",
         "currencyCode": "USD"
       }
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{aliceAccessToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar("groupId", res.getBody().groupId);
+        }
 
 settings:
   encodeUrl: true

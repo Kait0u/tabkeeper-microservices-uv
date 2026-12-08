@@ -12,6 +12,8 @@ grpc:
     - title: message 1
       message: |-
         {
-          "expense_id": "00000000-0000-0000-0000-000000000000"
+          "expense_id": "{{expenseId}}"
         }
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{aliceAccessToken}}"

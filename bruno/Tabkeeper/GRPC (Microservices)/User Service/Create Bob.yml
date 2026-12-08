@@ -1,0 +1,27 @@
+info:
+  name: Create Bob
+  type: grpc
+  seq: 3
+
+grpc:
+  url: "{{urlUserService}}"
+  method: /tabkeeper.users.v1.UserService/CreateUser
+  methodType: unary
+  protoFilePath: ../../contracts/user-contracts/src/main/proto/tabkeeper/user/v1/user_service.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "display_name": "Bob",
+          "email": "bob-{{$guid}}@example.com",
+          "password": "WorkflowPassword123!"
+        }
+
+runtime:
+  scripts:
+    - type: grpc:after-message-receive
+      code: |
+        const data = bru.grpc.response.message.data;
+
+        bru.setVar("bobUserId", data.userId ?? data.user_id);
+        bru.setVar("bobEmail", data.email);

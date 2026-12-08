@@ -98,6 +98,9 @@ configuration; verification does not call Auth Service.
 The library defines no HTTP access rules or group permissions. User, Group, and Expense
 services register the interceptor; their local authorization helpers enforce resource scope.
 Expense and Notification use `ServiceTokenClient` for authenticated internal lookups.
+The shared security module uses the BOM-managed SLF4J API with each service's existing
+logging backend. Successful service-token acquisition/renewal logs the client ID and
+expiry at INFO level, never credentials.
 
 ### Internal service RPC grants
 

@@ -1,0 +1,21 @@
+info:
+  name: 23 Get Alice Profile
+  type: http
+  seq: 23
+
+http:
+  method: GET
+  url: http://localhost:8080/api/v1/users/{{aliceUserId}}
+  auth:
+    type: bearer
+    token: "{{aliceAccessToken}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Alice's refreshed token authenticates her own profile", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().userId).to.equal(bru.getVar("aliceUserId"));
+          expect(res.getBody().email).to.equal(bru.getVar("aliceEmail"));
+        });

@@ -1,0 +1,25 @@
+info:
+  name: 06 Find Bob By Email
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: http://localhost:8080/api/v1/users/lookup?email={{bobEmail}}
+  params:
+    - name: email
+      value: "{{bobEmail}}"
+      type: query
+  auth:
+    type: bearer
+    token: "{{aliceAccessToken}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Alice resolves Bob without reading his full profile", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().userId).to.equal(bru.getVar("bobUserId"));
+          expect(res.getBody()).to.have.all.keys("userId", "displayName");
+        });

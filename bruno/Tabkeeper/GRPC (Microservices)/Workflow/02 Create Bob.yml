@@ -16,7 +16,6 @@ grpc:
           "email": "bob-{{$guid}}@example.com",
           "password": "WorkflowPassword123!"
         }
-  auth: inherit
 
 runtime:
   scripts:
@@ -28,6 +27,7 @@ runtime:
           expect(userId).to.be.a("string").with.length(36);
         });
         bru.setVar("bobUserId", userId);
+        bru.setVar("bobEmail", data.email);
     - type: grpc:after-call-end
       code: |
         test("Create Bob succeeds", function () {

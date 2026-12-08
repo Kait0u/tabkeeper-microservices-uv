@@ -1,0 +1,23 @@
+info:
+  name: Logout Alice
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: http://localhost:8080/api/v1/auth/logout
+  body:
+    type: json
+    data: |-
+      {
+        "refreshToken": "{{aliceRefreshToken}}"
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 204) {
+          bru.deleteVar("aliceAccessToken");
+          bru.deleteVar("aliceRefreshToken");
+        }

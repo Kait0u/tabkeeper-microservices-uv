@@ -1,0 +1,34 @@
+info:
+  name: 08 Get Bob Invitation
+  type: grpc
+  seq: 8
+
+grpc:
+  url: "{{urlGroupService}}"
+  method: /tabkeeper.group.v1.GroupService/GetInvitation
+  methodType: unary
+  protoFilePath: ../../contracts/group-contracts/src/main/proto/tabkeeper/group/v1/group_service.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "invitation_id": "{{invitationId}}"
+        }
+  auth:
+    type: bearer
+    token: "{{bobAccessToken}}"
+
+runtime:
+  scripts:
+    - type: grpc:after-message-receive
+      code: |
+        const data = bru.grpc.response.message.data;
+
+        test("Bob can read his invitation before joining", function () {
+          expect(data.invitationId ?? data.invitation_id).to.equal(bru.getVar("invitationId"));
+        });
+    - type: grpc:after-call-end
+      code: |
+        test("Get Bob Invitation succeeds", function () {
+          expect(bru.grpc.response.statusCode).to.equal(0);
+        });

@@ -1,0 +1,36 @@
+info:
+  name: 06 Find Bob By Email
+  type: grpc
+  seq: 6
+
+grpc:
+  url: "{{urlUserService}}"
+  method: /tabkeeper.users.v1.UserService/FindUserByEmail
+  methodType: unary
+  protoFilePath: ../../contracts/user-contracts/src/main/proto/tabkeeper/user/v1/user_service.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "email": "{{bobEmail}}"
+        }
+  auth:
+    type: bearer
+    token: "{{aliceAccessToken}}"
+
+runtime:
+  scripts:
+    - type: grpc:after-message-receive
+      code: |
+        const data = bru.grpc.response.message.data;
+
+        test("Alice resolves Bob without reading his full profile", function () {
+          expect(data.userId ?? data.user_id).to.equal(bru.getVar("bobUserId"));
+          expect(data.displayName ?? data.display_name).to.be.a("string").and.not.empty;
+          expect(data).not.to.have.property("email");
+        });
+    - type: grpc:after-call-end
+      code: |
+        test("Find Bob By Email succeeds", function () {
+          expect(bru.grpc.response.statusCode).to.equal(0);
+        });

@@ -8,16 +8,26 @@ http:
   url: http://localhost:8080/api/v1/groups/:groupId/invitations
   params:
     - name: groupId
-      value: 862420bb-4381-48e0-a029-ae16a86c5192
+      value: "{{groupId}}"
       type: path
   body:
     type: json
     data: |-
       {
-        "invitedByUserId": "948f125a-666f-484d-a755-49c826a3e2a4",
-        "invitedUserId": "7e0959d7-8c79-42e4-8481-3cc8f294c4b4"
+        "invitedByUserId": "{{aliceUserId}}",
+        "invitedUserId": "{{bobUserId}}"
       }
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{aliceAccessToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar("invitationId", res.getBody().invitationId);
+        }
 
 settings:
   encodeUrl: true

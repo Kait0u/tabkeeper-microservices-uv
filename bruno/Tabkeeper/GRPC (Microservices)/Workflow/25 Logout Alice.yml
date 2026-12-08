@@ -1,0 +1,29 @@
+info:
+  name: 25 Logout Alice
+  type: grpc
+  seq: 25
+
+grpc:
+  url: "{{urlUserService}}"
+  method: /tabkeeper.auth.v1.AuthService/Logout
+  methodType: unary
+  protoFilePath: ../../contracts/user-contracts/src/main/proto/tabkeeper/auth/v1/auth_service.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "refresh_token": "{{aliceRefreshToken}}"
+        }
+
+runtime:
+  scripts:
+    - type: grpc:after-call-end
+      code: |
+        test("Alice logs out her refreshed session", function () {
+          expect(bru.grpc.response.statusCode).to.equal(0);
+        });
+
+        if (bru.grpc.response.statusCode === 0) {
+          bru.deleteVar("aliceAccessToken");
+          bru.deleteVar("aliceRefreshToken");
+        }

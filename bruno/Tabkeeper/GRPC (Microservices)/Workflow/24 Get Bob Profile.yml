@@ -1,0 +1,35 @@
+info:
+  name: 24 Get Bob Profile
+  type: grpc
+  seq: 24
+
+grpc:
+  url: "{{urlUserService}}"
+  method: /tabkeeper.users.v1.UserService/GetUser
+  methodType: unary
+  protoFilePath: ../../contracts/user-contracts/src/main/proto/tabkeeper/user/v1/user_service.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "user_id": "{{bobUserId}}"
+        }
+  auth:
+    type: bearer
+    token: "{{bobAccessToken}}"
+
+runtime:
+  scripts:
+    - type: grpc:after-message-receive
+      code: |
+        const data = bru.grpc.response.message.data;
+
+        test("Bob's refreshed token authenticates his own profile", function () {
+          expect(data.userId ?? data.user_id).to.equal(bru.getVar("bobUserId"));
+          expect(data.email).to.equal(bru.getVar("bobEmail"));
+        });
+    - type: grpc:after-call-end
+      code: |
+        test("Get Bob Profile succeeds", function () {
+          expect(bru.grpc.response.statusCode).to.equal(0);
+        });

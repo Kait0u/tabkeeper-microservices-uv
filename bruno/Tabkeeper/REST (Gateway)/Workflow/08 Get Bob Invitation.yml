@@ -1,0 +1,30 @@
+info:
+  name: 08 Get Bob Invitation
+  type: http
+  seq: 8
+
+http:
+  method: GET
+  url: http://localhost:8080/api/v1/invitations/{{invitationId}}
+  auth:
+    type: bearer
+    token: "{{bobAccessToken}}"
+
+runtime:
+  variables:
+    - name: bobAccessToken
+      value: ""
+  scripts:
+    - type: tests
+      code: |-
+        test("Bob can read his invitation before joining", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().invitationId).to.equal(bru.getVar("invitationId"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

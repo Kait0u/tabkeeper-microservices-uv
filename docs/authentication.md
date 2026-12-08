@@ -158,8 +158,12 @@ channel for renewal, and closes it afterward. Business calls still use their exi
 discovery-managed channels. Token acquisition has a three-second deadline and is lazy:
 application startup does not require the issuer to be reachable.
 
-Renewal is synchronized and attempted before expiry. Discovery/issuer availability
-failures may fall back to a cached token only while it is still valid. Rejected machine
+Renewal is synchronized and attempted before expiry.
+Each successful initial acquisition or renewal logs the client ID and token expiry at
+INFO level, never the token or secret. Reusing a cached token produces no renewal log.
+
+Discovery/issuer availability failures may fall back to a cached token only while it
+is still valid. Rejected machine
 credentials fail; no expired token is reused. Business operations are never retried by
 this mechanism. Refresh margin should be smaller than service-token lifetime.
 
@@ -379,6 +383,11 @@ The full containerized auth/permission flow still needs a recorded manual demons
 
 Do not treat passing domain tests as proof of the complete permission matrix or email delivery.
 Further work includes TLS, rate limiting, expired-session cleanup, stronger production
-secret/key isolation if desired, and dedicated authorization tests. Existing Bruno workflows
-need valid per-user bearer tokens and identity switching; anonymous pre-auth workflows no
-longer represent the protected API.
+secret/key isolation if desired, and dedicated authorization tests.
+
+The [Bruno collection](../bruno/Tabkeeper/README.md) now provides authenticated REST and
+gRPC workflows with separate Alice/Bob sessions, explicit per-request identity, refresh
+rotation, self-profile checks, and logout. Individual requests use captured IDs/tokens
+instead of fixed database IDs. Machine authentication is available as an optional gRPC
+request with locally supplied credentials. Collection static/script checks do not replace
+running it against the current containers.

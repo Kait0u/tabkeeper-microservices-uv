@@ -14,7 +14,6 @@ http:
         "email": "alice-{{$guid}}@example.com",
         "password": "WorkflowPassword123!"
       }
-  auth: inherit
 
 runtime:
   scripts:
@@ -24,6 +23,7 @@ runtime:
     - type: after-response
       code: |-
         bru.setVar("aliceUserId", res.getBody().userId);
+        bru.setVar("aliceEmail", res.getBody().email);
     - type: tests
       code: |-
         test("Alice is created", function () {

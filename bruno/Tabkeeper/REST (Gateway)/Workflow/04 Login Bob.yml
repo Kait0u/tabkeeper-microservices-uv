@@ -1,0 +1,35 @@
+info:
+  name: 04 Login Bob
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: http://localhost:8080/api/v1/auth/login
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{bobEmail}}",
+        "password": "WorkflowPassword123!"
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const data = res.getBody();
+
+        if (res.getStatus() === 200) {
+          bru.setVar("bobAccessToken", data.accessToken);
+          bru.setVar("bobRefreshToken", data.refreshToken);
+        }
+    - type: tests
+      code: |-
+        test("Bob receives a separate login session", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().tokenType).to.equal("Bearer");
+          expect(res.getBody().accessToken).to.be.a("string").and.not.empty;
+          expect(res.getBody().refreshToken).to.be.a("string").and.not.empty;
+          expect(res.getBody().accessToken).not.to.equal(bru.getVar("aliceAccessToken"));
+        });

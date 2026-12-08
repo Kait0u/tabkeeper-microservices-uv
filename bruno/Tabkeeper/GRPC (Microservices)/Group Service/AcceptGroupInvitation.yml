@@ -12,6 +12,8 @@ grpc:
     - title: message 1
       message: |-
         {
-          "invitation_id": "b6da2a35-0836-417b-a994-d27c257585f4"
+          "invitation_id": "{{invitationId}}"
         }
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{bobAccessToken}}"
