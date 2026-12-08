@@ -49,20 +49,20 @@ User Service exposes two separate gRPC services on the same port:
 
 The auth contract is in
 [`auth_service.proto`](contracts/user-contracts/src/main/proto/tabkeeper/auth/v1/auth_service.proto).
-Gateway auth endpoints, downstream token verification, group authorization, service tokens,
-and login throttling are not implemented in this stage. Existing business endpoints are
-**not protected by this change**. TLS remains a separate planned addition; do not expose
-plaintext credentials or bearer tokens over untrusted networks.
+Downstream token verification, group authorization, service tokens, and login throttling
+are not implemented yet. Direct business-service calls are **not protected by these changes**.
+TLS remains a separate planned addition; do not expose plaintext credentials or bearer
+tokens over untrusted networks.
 
 Gateway auth integration is in progress: the gateway imports the shared JWT verifier,
-but auth endpoints, token forwarding, and explicit HTTP access rules are not implemented
-yet. Spring's default resource-server security applies; this intermediate state is not the
-completed auth integration.
+implements REST auth endpoints, applies explicit stateless HTTP access rules, and forwards
+verified access tokens on protected business RPCs. Downstream authentication and business
+authorization are still pending; this is not the completed system-wide auth integration.
 
 The gateway's `AuthGrpcClient` can call login, refresh, and logout through the existing
 discovery-managed User Service channel. Auth and User stubs share that channel; no separate
 connection or discovery loop is introduced. Auth calls use a five-second deadline and
-perform no application-level retries. REST auth endpoints remain the next step.
+perform no application-level retries.
 
 The gateway and User Service receive the same `AUTH_JWT_SECRET`, `AUTH_ISSUER`, and
 `AUTH_AUDIENCE` through Compose. Direct/IDE launches must provide the secret to each
@@ -77,6 +77,8 @@ process separately. Token lifetimes remain User Service settings.
 - `JwtVerificationConfig`: verifies HS256 signatures, issuer, audience, and timestamps,
   and requires an expiry claim. Timestamp checks use Spring Security's default
   60-second clock-skew tolerance.
+- `BearerTokenCallCredentials`: attaches a captured token to an individual gRPC call
+  using `authorization: Bearer <token>` metadata without modifying shared channel state.
 
 Applications opt in through explicit configuration imports, not custom auto-configuration.
 User Service imports key configuration for signing and keeps its token lifetimes,
@@ -114,6 +116,66 @@ or in the User Service process environment when launching directly.
 The hexadecimal output above is used as literal text; no decoding or key files are needed.
 Changing the secret makes previously issued access tokens unverifiable by consumers using
 the new secret. Never put it in container images, logs, request collections, or tracked files.
+
+### Gateway REST auth endpoints
+
+The thin REST controller maps requests to Auth RPCs and returns their results:
+
+| Endpoint | JSON request | Success |
+|---|---|---|
+| `POST /api/v1/auth/login` | `email`, `password` | `200` with tokens |
+| `POST /api/v1/auth/refresh` | `refreshToken` | `200` with replacement tokens |
+| `POST /api/v1/auth/logout` | `refreshToken` | `204`, no body |
+
+Login/refresh responses contain `accessToken`, `tokenType`, `accessExpiresAt`,
+`refreshToken`, and `refreshExpiresAt`. Expiry values are ISO-8601 timestamps.
+Responses use `Cache-Control: no-store`; request/response DTOs redact credentials
+from `toString()`. Invalid bodies produce HTTP `400`; Auth Service authentication
+failures map through the existing gateway gRPC advice to HTTP `401`.
+Password verification, token issuance, rotation, and revocation remain entirely in
+User Service.
+
+### Gateway HTTP access rules
+
+- Anonymous POST access: `/api/v1/users` (registration), `/api/v1/auth/login`,
+  `/api/v1/auth/refresh`, and `/api/v1/auth/logout`.
+- Anonymous GET access: `/`, Swagger UI, OpenAPI documents, and `/actuator/health`
+  including health-group paths. Health details and component information are hidden.
+- Every other request requires a valid access JWT in `Authorization: Bearer <token>`.
+- No HTTP Basic authentication, form login, security sessions, saved requests, or
+  framework `/logout` endpoint are used. CSRF is disabled for this bearer-header API.
+  Internal error dispatches are allowed so application errors retain their HTTP status.
+
+Registration/login/refresh/logout requests should omit the `Authorization` header.
+Their anonymous access does not bypass validation of an invalid bearer token if one
+is nevertheless supplied. Refresh/logout authenticate through the refresh token in
+their JSON body, not an access JWT.
+
+Spring Security handles missing/invalid access tokens before controller invocation,
+returning HTTP `401` with a bearer challenge rather than a login-page redirect.
+Filter-level access denials use HTTP `403`; these framework responses do not use the
+controller advice's ProblemDetail body. Auth RPC failures reaching the controller still
+use the existing gRPC-to-HTTP advice.
+
+Gateway authentication currently establishes identity only: it does not yet enforce
+group membership/ownership or protect direct calls to the business-service gRPC ports.
+
+### Gateway-to-gRPC token forwarding
+
+The gateway's `GrpcTokenRelay` reads the verified `JwtAuthenticationToken` from Spring
+Security's request-thread context. It creates a new stub copy with per-call
+`BearerTokenCallCredentials`; the shared stub and channel retain no caller token.
+Spring Security clears its thread-bound context after request processing.
+The relay runs synchronously on the request thread; moving client calls to background
+executors would require explicit security-context propagation.
+
+User profile reads and all Group/Expense RPCs forward the caller's access JWT.
+User registration and Auth login/refresh/logout RPCs do not depend on access tokens.
+Protected client calls without verified JWT authentication are rejected rather than
+forwarded anonymously. No raw incoming Authorization header is trusted or copied.
+
+This forwards identity but does not authorize business operations: receiving services
+still need token verification and membership/ownership enforcement.
 
 ### Auth RPC usage
 
