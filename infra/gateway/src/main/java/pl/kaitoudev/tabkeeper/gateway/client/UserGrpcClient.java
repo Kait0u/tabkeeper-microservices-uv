@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import pl.kaitoudev.tabkeeper.gateway.client.security.GrpcTokenRelay;
 import pl.kaitoudev.tabkeeper.gateway.domain.user.UserDetails;
 import pl.kaitoudev.tabkeeper.proto.user.v1.CreateUserRequest;
 import pl.kaitoudev.tabkeeper.proto.user.v1.GetUserRequest;
@@ -17,11 +18,15 @@ import pl.kaitoudev.tabkeeper.shared.grpc.availability.GrpcStubHolder;
 public class UserGrpcClient {
 
   private final GrpcStubHolder<UserServiceGrpc.UserServiceBlockingStub> holder;
+  private final GrpcTokenRelay tokenRelay;
 
   public UserDetails getUser(String userId) {
     GetUserRequest request = GetUserRequest.newBuilder().setUserId(userId).build();
 
-    UserInfo response = holder.getStub().withDeadlineAfter(Duration.ofSeconds(3)).getUser(request);
+    UserInfo response =
+        tokenRelay.authenticated(holder.getStub())
+            .withDeadlineAfter(Duration.ofSeconds(3))
+            .getUser(request);
 
     return UserDetails.builder()
         .userId(UUID.fromString(response.getUserId()))

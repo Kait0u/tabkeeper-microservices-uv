@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import pl.kaitoudev.tabkeeper.gateway.client.security.GrpcTokenRelay;
 import pl.kaitoudev.tabkeeper.gateway.domain.group.GroupDetails;
 import pl.kaitoudev.tabkeeper.gateway.domain.group.GroupMemberDetails;
 import pl.kaitoudev.tabkeeper.gateway.domain.group.GroupRole;
@@ -44,12 +45,14 @@ public class GroupGrpcClient {
   private static final Duration WRITE_TIMEOUT = Duration.ofSeconds(5);
 
   private final GrpcStubHolder<GroupServiceGrpc.GroupServiceBlockingStub> holder;
+  private final GrpcTokenRelay tokenRelay;
 
   /** Retrieves a group and its members; upstream gRPC errors propagate to gateway advice. */
   public GroupDetails getGroup(String groupId) {
     GetGroupRequest request = GetGroupRequest.newBuilder().setGroupId(groupId).build();
 
-    GroupInfo response = holder.getStub().withDeadlineAfter(READ_TIMEOUT).getGroup(request);
+    GroupInfo response =
+        tokenRelay.authenticated(holder.getStub()).withDeadlineAfter(READ_TIMEOUT).getGroup(request);
 
     return toGroupDetails(response);
   }
@@ -63,7 +66,10 @@ public class GroupGrpcClient {
             .setCurrencyCode(currencyCode)
             .build();
 
-    GroupInfo response = holder.getStub().withDeadlineAfter(WRITE_TIMEOUT).createGroup(request);
+    GroupInfo response =
+        tokenRelay.authenticated(holder.getStub())
+            .withDeadlineAfter(WRITE_TIMEOUT)
+            .createGroup(request);
 
     return toGroupDetails(response);
   }
@@ -74,7 +80,9 @@ public class GroupGrpcClient {
         GetGroupsForUserRequest.newBuilder().setUserId(userId).build();
 
     GetGroupsForUserResponse response =
-        holder.getStub().withDeadlineAfter(READ_TIMEOUT).getGroupsForUser(request);
+        tokenRelay.authenticated(holder.getStub())
+            .withDeadlineAfter(READ_TIMEOUT)
+            .getGroupsForUser(request);
 
     return response.getGroupsOfUserList().stream()
         .map(
@@ -93,7 +101,9 @@ public class GroupGrpcClient {
         CheckMembershipRequest.newBuilder().setGroupId(groupId).setUserId(userId).build();
 
     CheckMembershipResponse response =
-        holder.getStub().withDeadlineAfter(READ_TIMEOUT).checkMembership(request);
+        tokenRelay.authenticated(holder.getStub())
+            .withDeadlineAfter(READ_TIMEOUT)
+            .checkMembership(request);
 
     return new MembershipDetails(
         UUID.fromString(response.getGroupId()),
@@ -113,7 +123,9 @@ public class GroupGrpcClient {
             .build();
 
     InviteUserToGroupResponse response =
-        holder.getStub().withDeadlineAfter(WRITE_TIMEOUT).inviteUserToGroup(request);
+        tokenRelay.authenticated(holder.getStub())
+            .withDeadlineAfter(WRITE_TIMEOUT)
+            .inviteUserToGroup(request);
 
     return new InvitationCreatedDetails(
         UUID.fromString(response.getInvitationId()),
@@ -128,7 +140,9 @@ public class GroupGrpcClient {
         GetInvitationRequest.newBuilder().setInvitationId(invitationId).build();
 
     InvitationInfo response =
-        holder.getStub().withDeadlineAfter(READ_TIMEOUT).getInvitation(request);
+        tokenRelay.authenticated(holder.getStub())
+            .withDeadlineAfter(READ_TIMEOUT)
+            .getInvitation(request);
 
     return new InvitationDetails(
         UUID.fromString(response.getInvitationId()),
@@ -149,7 +163,9 @@ public class GroupGrpcClient {
         AcceptGroupInvitationRequest.newBuilder().setInvitationId(invitationId).build();
 
     AcceptGroupInvitationResponse response =
-        holder.getStub().withDeadlineAfter(WRITE_TIMEOUT).acceptGroupInvitation(request);
+        tokenRelay.authenticated(holder.getStub())
+            .withDeadlineAfter(WRITE_TIMEOUT)
+            .acceptGroupInvitation(request);
 
     return new InvitationAcceptedDetails(
         UUID.fromString(response.getInvitationId()), UUID.fromString(response.getGroupId()));

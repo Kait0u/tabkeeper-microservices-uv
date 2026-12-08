@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import pl.kaitoudev.tabkeeper.gateway.client.security.GrpcTokenRelay;
 import pl.kaitoudev.tabkeeper.gateway.domain.expense.Allocation;
 import pl.kaitoudev.tabkeeper.gateway.domain.expense.DirectedBalanceDetails;
 import pl.kaitoudev.tabkeeper.gateway.domain.expense.ExpenseDetails;
@@ -46,6 +47,7 @@ public class ExpenseGrpcClient {
   private static final Duration WRITE_TIMEOUT = Duration.ofSeconds(5);
 
   private final GrpcStubHolder<ExpenseServiceGrpc.ExpenseServiceBlockingStub> holder;
+  private final GrpcTokenRelay tokenRelay;
 
   /** Creates an expense with its participant allocations. */
   public ExpenseDetails createExpense(
@@ -59,7 +61,10 @@ public class ExpenseGrpcClient {
                 allocations.stream().map(ExpenseGrpcClient::toProtoAllocation).toList())
             .build();
 
-    ExpenseInfo response = holder.getStub().withDeadlineAfter(WRITE_TIMEOUT).createExpense(request);
+    ExpenseInfo response =
+        tokenRelay.authenticated(holder.getStub())
+            .withDeadlineAfter(WRITE_TIMEOUT)
+            .createExpense(request);
 
     return toExpenseDetails(response);
   }
@@ -67,7 +72,10 @@ public class ExpenseGrpcClient {
   /** Retrieves an expense by identifier. */
   public ExpenseDetails getExpense(String expenseId) {
     GetExpenseRequest request = GetExpenseRequest.newBuilder().setExpenseId(expenseId).build();
-    ExpenseInfo response = holder.getStub().withDeadlineAfter(READ_TIMEOUT).getExpense(request);
+    ExpenseInfo response =
+        tokenRelay.authenticated(holder.getStub())
+            .withDeadlineAfter(READ_TIMEOUT)
+            .getExpense(request);
 
     return toExpenseDetails(response);
   }
@@ -77,7 +85,9 @@ public class ExpenseGrpcClient {
     GetAllExpensesInGroupRequest request =
         GetAllExpensesInGroupRequest.newBuilder().setGroupId(groupId).build();
     ExpensesInGroup response =
-        holder.getStub().withDeadlineAfter(READ_TIMEOUT).getAllExpensesInGroup(request);
+        tokenRelay.authenticated(holder.getStub())
+            .withDeadlineAfter(READ_TIMEOUT)
+            .getAllExpensesInGroup(request);
 
     return response.getExpensesList().stream().map(ExpenseGrpcClient::toExpenseDetails).toList();
   }
@@ -90,7 +100,9 @@ public class ExpenseGrpcClient {
             .setUserId(userId)
             .build();
     ExpensesInGroupOfUser response =
-        holder.getStub().withDeadlineAfter(READ_TIMEOUT).getAllExpensesInGroupOfUser(request);
+        tokenRelay.authenticated(holder.getStub())
+            .withDeadlineAfter(READ_TIMEOUT)
+            .getAllExpensesInGroupOfUser(request);
 
     return UserExpenseHistoryDetails.builder()
         .groupId(UUID.fromString(response.getGroupId()))
@@ -111,7 +123,9 @@ public class ExpenseGrpcClient {
     GetGroupBalanceRequest request =
         GetGroupBalanceRequest.newBuilder().setGroupId(groupId).build();
     GroupBalance response =
-        holder.getStub().withDeadlineAfter(READ_TIMEOUT).getGroupBalance(request);
+        tokenRelay.authenticated(holder.getStub())
+            .withDeadlineAfter(READ_TIMEOUT)
+            .getGroupBalance(request);
 
     return GroupBalanceDetails.builder()
         .groupId(UUID.fromString(response.getGroupId()))
@@ -137,7 +151,9 @@ public class ExpenseGrpcClient {
             .build();
 
     RepaymentInfo response =
-        holder.getStub().withDeadlineAfter(WRITE_TIMEOUT).createRepayment(request);
+        tokenRelay.authenticated(holder.getStub())
+            .withDeadlineAfter(WRITE_TIMEOUT)
+            .createRepayment(request);
 
     return toRepaymentDetails(response);
   }
@@ -146,7 +162,10 @@ public class ExpenseGrpcClient {
   public RepaymentDetails getRepayment(String groupId, String repaymentId) {
     GetRepaymentRequest request =
         GetRepaymentRequest.newBuilder().setGroupId(groupId).setRepaymentId(repaymentId).build();
-    RepaymentInfo response = holder.getStub().withDeadlineAfter(READ_TIMEOUT).getRepayment(request);
+    RepaymentInfo response =
+        tokenRelay.authenticated(holder.getStub())
+            .withDeadlineAfter(READ_TIMEOUT)
+            .getRepayment(request);
 
     return toRepaymentDetails(response);
   }
@@ -156,7 +175,9 @@ public class ExpenseGrpcClient {
     GetAllRepaymentsInGroupRequest request =
         GetAllRepaymentsInGroupRequest.newBuilder().setGroupId(groupId).build();
     RepaymentsInGroup response =
-        holder.getStub().withDeadlineAfter(READ_TIMEOUT).getAllRepaymentsInGroup(request);
+        tokenRelay.authenticated(holder.getStub())
+            .withDeadlineAfter(READ_TIMEOUT)
+            .getAllRepaymentsInGroup(request);
 
     return response.getRepaymentsList().stream()
         .map(ExpenseGrpcClient::toRepaymentDetails)
@@ -171,7 +192,9 @@ public class ExpenseGrpcClient {
             .setUserId(userId)
             .build();
     RepaymentsInGroupOfUser response =
-        holder.getStub().withDeadlineAfter(READ_TIMEOUT).getAllRepaymentsInGroupOfUser(request);
+        tokenRelay.authenticated(holder.getStub())
+            .withDeadlineAfter(READ_TIMEOUT)
+            .getAllRepaymentsInGroupOfUser(request);
 
     return response.getRepaymentsList().stream()
         .map(ExpenseGrpcClient::toRepaymentDetails)
