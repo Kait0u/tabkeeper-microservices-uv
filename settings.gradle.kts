@@ -33,6 +33,7 @@ include(
     "services:user-service",
 
     // Shared
+    "shared:security",
     "shared:grpc-utils",
     "shared:notification-commons"
 )

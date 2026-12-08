@@ -9,7 +9,7 @@ dependencies {
     // gRPC
     implementation(libs.spring.boot.grpc.server)
     implementation(project(":shared:grpc-utils"))
-    implementation(libs.spring.security.oauth2.jose)
+    implementation(project(":shared:security"))
 
     // Database
     implementation(libs.spring.data.jpa)

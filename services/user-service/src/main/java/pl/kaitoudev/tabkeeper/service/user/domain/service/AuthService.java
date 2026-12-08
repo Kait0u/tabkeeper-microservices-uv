@@ -30,6 +30,7 @@ import pl.kaitoudev.tabkeeper.service.user.domain.repository.RefreshSessionRepos
 import pl.kaitoudev.tabkeeper.service.user.domain.repository.RefreshTokenRepository;
 import pl.kaitoudev.tabkeeper.service.user.domain.repository.UserRepository;
 import pl.kaitoudev.tabkeeper.service.user.security.AuthProperties;
+import pl.kaitoudev.tabkeeper.shared.security.JwtProperties;
 
 /**
  * Owns credential verification, user JWT issuance, and independent rotating login sessions.
@@ -74,6 +75,7 @@ public class AuthService {
   private final RefreshTokenRepository tokenRepository;
   private final JwtEncoder jwtEncoder;
   private final AuthProperties properties;
+  private final JwtProperties jwtProperties;
   private final Clock clock;
   private final SecureRandom secureRandom;
 
@@ -92,6 +94,7 @@ public class AuthService {
       RefreshTokenRepository tokenRepository,
       JwtEncoder jwtEncoder,
       AuthProperties properties,
+      JwtProperties jwtProperties,
       SecureRandom secureRandom,
       Clock clock) {
     this.passwordEncoder = passwordEncoder;
@@ -100,6 +103,7 @@ public class AuthService {
     this.tokenRepository = tokenRepository;
     this.jwtEncoder = jwtEncoder;
     this.properties = properties;
+    this.jwtProperties = jwtProperties;
     this.clock = clock;
     this.secureRandom = secureRandom;
     this.unknownUserPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
@@ -219,8 +223,8 @@ public class AuthService {
 
     JwtClaimsSet claims =
         JwtClaimsSet.builder()
-            .issuer(properties.issuer())
-            .audience(List.of(properties.audience()))
+            .issuer(jwtProperties.issuer())
+            .audience(List.of(jwtProperties.audience()))
             .subject(session.getUserId().toString())
             .issuedAt(now)
             .expiresAt(accessExpiresAt)

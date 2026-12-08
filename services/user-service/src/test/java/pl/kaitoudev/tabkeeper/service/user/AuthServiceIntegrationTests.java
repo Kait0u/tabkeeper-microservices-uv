@@ -11,7 +11,6 @@ import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
-import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -22,21 +21,19 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import javax.crypto.spec.SecretKeySpec;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.grpc.test.autoconfigure.LocalGrpcServerPort;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncodingException;
 import org.springframework.security.oauth2.jwt.JwtException;
-import org.springframework.security.oauth2.jwt.JwtValidators;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
@@ -55,12 +52,15 @@ import pl.kaitoudev.tabkeeper.service.user.domain.repository.RefreshTokenReposit
 import pl.kaitoudev.tabkeeper.service.user.domain.repository.UserRepository;
 import pl.kaitoudev.tabkeeper.service.user.domain.service.AuthService;
 import pl.kaitoudev.tabkeeper.service.user.security.AuthProperties;
+import pl.kaitoudev.tabkeeper.shared.security.JwtProperties;
+import pl.kaitoudev.tabkeeper.shared.security.JwtVerificationConfig;
 
 /**
  * Exercises authentication transactions against PostgreSQL without other microservices or a
  * broker.
  */
 @Slf4j
+@Import(JwtVerificationConfig.class)
 @SpringBootTest(
     properties = {
         "spring.grpc.server.port=0",
@@ -101,6 +101,10 @@ class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
   private PasswordEncoder passwordEncoder;
   @Autowired
   private AuthProperties properties;
+  @Autowired
+  private JwtProperties jwtProperties;
+  @Autowired
+  private JwtDecoder jwtDecoder;
   @MockitoBean
   private Clock clock;
   @MockitoSpyBean
@@ -127,10 +131,10 @@ class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
   void loginIssuesSignedUserTokenAndStoresOnlyRefreshDigest() {
     log.info("Login issues a signed access token and independent refresh session.");
     AuthTokens tokens = authService.login(EMAIL.toUpperCase(java.util.Locale.ROOT), PASSWORD);
-    Jwt jwt = decoder().decode(tokens.accessToken());
+    Jwt jwt = jwtDecoder.decode(tokens.accessToken());
 
     assertThat(jwt.getSubject()).isEqualTo(USER_ID.toString());
-    assertThat(jwt.getAudience()).containsExactly(properties.audience());
+    assertThat(jwt.getAudience()).containsExactly(jwtProperties.audience());
     assertThat(jwt.getClaimAsString("principal_type")).isEqualTo("user");
     assertThat(jwt.getHeaders()).containsEntry("alg", "HS256");
     assertThat(jwt.getExpiresAt()).isEqualTo(tokens.accessExpiresAt());
@@ -148,7 +152,7 @@ class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
               assertThat(token.isConsumed()).isFalse();
             });
     assertThat(tokens.toString()).doesNotContain(tokens.accessToken(), tokens.refreshToken());
-    assertThat(properties.toString()).doesNotContain(properties.jwtSecret());
+    assertThat(jwtProperties.toString()).doesNotContain(jwtProperties.jwtSecret());
   }
 
   /**
@@ -190,7 +194,7 @@ class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
         .hasSize(2)
         .filteredOn(token -> token.isConsumed())
         .hasSize(1);
-    assertThat(decoder().decode(second.accessToken()).getSubject()).isEqualTo(USER_ID.toString());
+    assertThat(jwtDecoder.decode(second.accessToken()).getSubject()).isEqualTo(USER_ID.toString());
   }
 
   /**
@@ -257,7 +261,7 @@ class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
     assertThatThrownBy(() -> authService.refresh(first.refreshToken()))
         .isInstanceOf(InvalidRefreshTokenException.class);
     assertThat(authService.refresh(independent.refreshToken()).accessToken()).isNotBlank();
-    assertThat(decoder().decode(first.accessToken()).getSubject()).isEqualTo(USER_ID.toString());
+    assertThat(jwtDecoder.decode(first.accessToken()).getSubject()).isEqualTo(USER_ID.toString());
   }
 
   /**
@@ -304,7 +308,7 @@ class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
     char replacement = sections[2].charAt(0) == 'A' ? 'B' : 'A';
     String altered = sections[0] + "." + sections[1] + "." + replacement + sections[2].substring(1);
 
-    assertThatThrownBy(() -> decoder().decode(altered)).isInstanceOf(JwtException.class);
+    assertThatThrownBy(() -> jwtDecoder.decode(altered)).isInstanceOf(JwtException.class);
   }
 
   /**
@@ -365,7 +369,7 @@ class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
       AuthTokenResponse login =
           auth.login(LoginRequest.newBuilder().setEmail(EMAIL).setPassword(PASSWORD).build());
       assertThat(login.getTokenType()).isEqualTo("Bearer");
-      assertThat(decoder().decode(login.getAccessToken()).getSubject())
+      assertThat(jwtDecoder.decode(login.getAccessToken()).getSubject())
           .isEqualTo(USER_ID.toString());
 
       AuthTokenResponse refreshed =
@@ -390,18 +394,4 @@ class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
     }
   }
 
-  /**
-   * Builds an independent library verifier pinned to HS256 and the shared test secret.
-   */
-  private NimbusJwtDecoder decoder() {
-    NimbusJwtDecoder decoder =
-        NimbusJwtDecoder.withSecretKey(
-                new SecretKeySpec(
-                    properties.jwtSecret().getBytes(StandardCharsets.UTF_8), "HmacSHA256"))
-            .macAlgorithm(MacAlgorithm.HS256)
-            .build();
-    decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(properties.issuer()));
-
-    return decoder;
-  }
 }
