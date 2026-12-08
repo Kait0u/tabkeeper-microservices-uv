@@ -54,6 +54,36 @@ and login throttling are not implemented in this stage. Existing business endpoi
 **not protected by this change**. TLS remains a separate planned addition; do not expose
 plaintext credentials or bearer tokens over untrusted networks.
 
+Gateway auth integration is in progress: the gateway imports the shared JWT verifier,
+but auth endpoints, token forwarding, and explicit HTTP access rules are not implemented
+yet. Spring's default resource-server security applies; this intermediate state is not the
+completed auth integration.
+
+The gateway's `AuthGrpcClient` can call login, refresh, and logout through the existing
+discovery-managed User Service channel. Auth and User stubs share that channel; no separate
+connection or discovery loop is introduced. Auth calls use a five-second deadline and
+perform no application-level retries. REST auth endpoints remain the next step.
+
+The gateway and User Service receive the same `AUTH_JWT_SECRET`, `AUTH_ISSUER`, and
+`AUTH_AUDIENCE` through Compose. Direct/IDE launches must provide the secret to each
+process separately. Token lifetimes remain User Service settings.
+
+### Shared security library
+
+`shared:security` contains the reusable JWT configuration:
+
+- `JwtProperties`: issuer, audience, shared secret, and startup validation.
+- `JwtKeyConfig`: constructs the HS256 key from literal secret text.
+- `JwtVerificationConfig`: verifies HS256 signatures, issuer, audience, and timestamps,
+  and requires an expiry claim. Timestamp checks use Spring Security's default
+  60-second clock-skew tolerance.
+
+Applications opt in through explicit configuration imports, not custom auto-configuration.
+User Service imports key configuration for signing and keeps its token lifetimes,
+issuance, refresh persistence, and logout logic local. The gateway imports verification
+configuration; verification does not call Auth Service.
+The library defines no HTTP access rules, gRPC interceptors, or group permissions yet.
+
 ### JWT configuration
 
 Supply these settings externally; never commit the signing secret:
@@ -69,7 +99,7 @@ Supply these settings externally; never commit the signing secret:
 Lifetimes must be positive whole seconds, with access lifetime shorter than refresh lifetime.
 Access tokens issued near session expiry are capped at that expiry.
 The application does not generate a secret on startup: preserve the same value across
-restarts. When downstream verification is implemented, each verifier will need this
+restarts. The gateway and, when downstream verification is implemented, each service need this
 same secret and must pin verification to HS256. Any holder of this secret can also issue
 tokens; this is the deliberate tradeoff of shared-secret signing.
 
