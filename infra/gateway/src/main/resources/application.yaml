@@ -13,8 +13,12 @@ eureka:
     fetch-registry: true
     registry-fetch-interval-seconds: 30
 
+auth:
+  issuer: ${AUTH_ISSUER:tabkeeper-user-service}
+  audience: ${AUTH_AUDIENCE:tabkeeper}
+  jwt-secret: ${AUTH_JWT_SECRET}
+
 tabkeeper:
   grpc:
     discovery-refresh-interval: PT5S
-
 

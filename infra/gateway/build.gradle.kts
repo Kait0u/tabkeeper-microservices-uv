@@ -7,8 +7,10 @@ dependencies {
     implementation(project(":contracts:group-contracts"))
     implementation(project(":contracts:expense-contracts"))
     implementation(project(":shared:grpc-utils"))
+    implementation(project(":shared:security"))
 
     implementation(libs.spring.boot.actuator)
+    implementation(libs.spring.boot.security.oauth2.resource.server)
     implementation(libs.spring.cloud.gateway)
     implementation(libs.springdoc.openapi)
     implementation(libs.spring.cloud.config)
