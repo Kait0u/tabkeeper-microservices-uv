@@ -4,7 +4,7 @@
 
 Keep the current REST-to-gRPC gateway; no gateway-framework migration.
 
-- [ ] **#8 Authentication and Authorization — For Volunteers:** agree on the identity/token approach; implement authentication and enforce permissions using authenticated identity rather than request-supplied user IDs.
+- [x] **#8 Authentication and Authorization — For Volunteers:** implemented and deployed user JWT authentication, rotating refresh sessions/logout, machine-token authentication/renewal, incoming gRPC enforcement, and resource/actor authorization. See [authentication.md](authentication.md).
 - [ ] **#7 Centralized Configuration — For Volunteers:** centralize shared/service configuration and demonstrate supported configuration changes without redeployment; keep secrets out of tracked configuration.
 - [ ] **Traceability — supports #10 and #14:** correlate requests, events, and logs across REST, gRPC, and RabbitMQ; preserve correlation through notification processing.
 - [ ] **Caching — optional within Required #2:** choose suitable lookup/calculation caches, define expiry/invalidation, and test freshness; avoid stale authorization decisions or financial results.
@@ -15,10 +15,13 @@ Keep the current REST-to-gRPC gateway; no gateway-framework migration.
 
 ## Finish and submit
 
-- [ ] Run the application in Compose; demonstrate Eureka registration, REST gateway calls, gRPC communication, persistence, and RabbitMQ notification consumption. Fix any failures.
+- [x] Rebuild and deploy the authenticated application in Compose; verify startup/health, manually exercise the workflow, and inspect service logs. Observed Group/Expense RPC completions succeeded, machine tokens renewed, and notification logs reported successful email sends.
+- [x] Fix and deploy gRPC channel cleanup on replacement and application shutdown; startup logs confirm placeholder cleanup without new channel-leak entries observed so far.
+- [ ] Record a reproducible demonstration of Eureka registration, REST gateway calls, gRPC communication, persistence, and RabbitMQ notification consumption.
 - [ ] Check the implemented email flows in Mailpit before demonstrating them.
 - [ ] Finish `README.MD`: prerequisites, environment variables, RabbitMQ definitions setup, build/run/test commands, and service URLs.
-- [ ] Finalize the individual-service API testing collections/scripts and their usage instructions; confirm whether the existing Bruno format is acceptable.
+- [x] Update REST and individual-service gRPC Bruno requests and usage instructions, including complete 26-step workflows with separate Alice/Bob sessions, identity switching, refresh, and logout. See [the collection guide](../bruno/Tabkeeper/README.md).
+- [ ] Confirm whether the existing Bruno format is acceptable for submission.
 - [ ] Write the report using the checklist below.
 - [ ] Prepare the presentation and a short working demonstration.
 - [ ] Review remaining Git changes and package the source/configuration without secrets, editor artifacts, or local data.
@@ -33,17 +36,29 @@ Based on the assignment PDF (page 5) and the teacher’s answer in `documentatio
 - [ ] Describe the implemented processes: users, groups/invitations, expenses, repayments/balances, and notifications; illustrate the main flows.
 - [ ] Explain the selected technologies and design choices.
 - [ ] Describe implementation details: database ownership/schema, financial calculations, and notification publication/consumption.
+- [ ] Explain user/machine authentication, receiver-owned RPC grants, resource permissions, refresh/logout semantics, and the HS256/plaintext-transport limitations; reference [authentication.md](authentication.md).
 - [ ] Explain how to configure, build, start, and use the application; reuse or reference the README.
 - [ ] Describe how to test individual services and the full workflow, including the automated tests and example results.
 - [ ] Distinguish implemented features from limitations and possible future improvements.
+- [ ] Mention the future expansion directions below without presenting them as implemented features or submission commitments.
 
-## Optional — natural “For Volunteers” extensions
+## Existing extension evidence to document
 
 - [ ] **#11 Event-Driven Architecture:** demonstrate and document the existing RabbitMQ event flows.
-- [ ] **#13 Microservices Testing:** expand financial tests for reverse netting, multi-expense FIFO, overpayment rollback, and concurrency.
 - [ ] **#15 API Versioning:** document the existing REST `/api/v1` and protobuf `v1` compatibility policy.
-- [ ] **#14 Monitoring and Logging:** demonstrate existing logs/Dozzle; add metrics monitoring if desired.
-- [ ] **#12 Load Balancing:** replace first-instance gRPC selection and demonstrate calls across two replicas.
-- [ ] **#9 Resilience and Fault Tolerance:** add bounded deadlines/circuit breaking and demonstrate dependency failure handling.
+- [ ] **#14 Monitoring and Logging:** demonstrate existing service/token-renewal logs and Dozzle; distinguish these from the planned metrics/dashboards.
+
+## Future expansion directions — documentation only
+
+Mention these as possible improvements in the submission documentation/report. They are
+not immediate work, submission blockers, or additional implementation commitments.
+The selected development work above remains the agreed implementation plan.
+
+- **Authentication hardening:** login/machine-auth rate limiting, expired refresh-session cleanup, and dedicated authorization/replay/concurrency test coverage.
+- **Stronger identity isolation:** asymmetric JWT signing and key rotation to avoid distributing signing capability to every verifier.
+- **Mutual service authentication:** consider mTLS after the planned TLS work; provisioning and trust management would need a separate decision.
+- **#13 Microservices Testing:** broaden financial edge-case, concurrency, and end-to-end failure coverage.
+- **#12 Load Balancing:** replace first-instance gRPC selection with replica-aware balancing.
+- **#9 Resilience and Fault Tolerance:** build on existing deadlines and token-cache fallback with circuit breaking and dependency-outage scenarios, without automatically retrying financial writes.
 
 Caching is explicitly optional in the PDF. Full User CRUD remains outside the agreed Tabkeeper scope, although the tutorial’s page 14 asks for it.
