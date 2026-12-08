@@ -44,6 +44,8 @@ import pl.kaitoudev.tabkeeper.service.expense.domain.model.GroupBalanceResult;
 import pl.kaitoudev.tabkeeper.service.expense.domain.model.RepaymentDetails;
 import pl.kaitoudev.tabkeeper.service.expense.domain.model.UserExpenseHistory;
 import pl.kaitoudev.tabkeeper.service.expense.domain.service.ExpenseService;
+import pl.kaitoudev.tabkeeper.service.expense.domain.service.ExpenseAuthorizationService;
+import pl.kaitoudev.tabkeeper.shared.security.grpc.GrpcAuthenticationContext;
 import pl.kaitoudev.tabkeeper.shared.grpc.GrpcMappingUtils;
 
 @Slf4j
@@ -52,11 +54,16 @@ import pl.kaitoudev.tabkeeper.shared.grpc.GrpcMappingUtils;
 public class ExpenseGrpcService extends ExpenseServiceGrpc.ExpenseServiceImplBase {
 
   private final ExpenseService expenseService;
+  private final ExpenseAuthorizationService authorization;
 
   /** Creates an expense and returns its persisted details, including participant shares. */
   @Override
   public void createExpense(
       CreateExpenseRequest request, StreamObserver<ExpenseInfo> responseObserver) {
+    GrpcAuthenticationContext.requireSameUser(toUuid(request.getPayingUserId(), "Paying user ID"));
+    authorization.requireMember(
+        toUuid(request.getGroupId(), "Group ID"), GrpcAuthenticationContext.requireUserId());
+
     MonetaryAmount moneyAmount = request.getMoneyAmount();
     List<ExpenseAllocation> allocations =
         request.getAllocationsList().stream()
@@ -170,6 +177,9 @@ public class ExpenseGrpcService extends ExpenseServiceGrpc.ExpenseServiceImplBas
     }
 
     Expense expense = optExpense.get();
+    authorization.requireMember(
+        expense.getGroup().getGroupId(), GrpcAuthenticationContext.requireUserId());
+
     ExpenseInfo response = toExpenseInfo(expense);
 
     responseObserver.onNext(response);
@@ -180,6 +190,8 @@ public class ExpenseGrpcService extends ExpenseServiceGrpc.ExpenseServiceImplBas
   public void getAllExpensesInGroup(
       GetAllExpensesInGroupRequest request, StreamObserver<ExpensesInGroup> responseObserver) {
     UUID groupId = toUuid(request.getGroupId(), "Group ID");
+
+    authorization.requireMember(groupId, GrpcAuthenticationContext.requireUserId());
 
     List<Expense> expensesInGroup;
     try {
@@ -218,6 +230,8 @@ public class ExpenseGrpcService extends ExpenseServiceGrpc.ExpenseServiceImplBas
       StreamObserver<ExpensesInGroupOfUser> responseObserver) {
     UUID groupId = toUuid(request.getGroupId(), "Group ID");
     UUID userId = toUuid(request.getUserId(), "User ID");
+
+    authorization.requireMember(groupId, GrpcAuthenticationContext.requireUserId());
 
     UserExpenseHistory expenseHistory;
     try {
@@ -261,6 +275,8 @@ public class ExpenseGrpcService extends ExpenseServiceGrpc.ExpenseServiceImplBas
   public void getGroupBalance(
       GetGroupBalanceRequest request, StreamObserver<GroupBalance> responseObserver) {
     UUID groupId = toUuid(request.getGroupId(), "Group ID");
+
+    authorization.requireMember(groupId, GrpcAuthenticationContext.requireUserId());
 
     GroupBalanceResult balance;
     try {
@@ -311,6 +327,9 @@ public class ExpenseGrpcService extends ExpenseServiceGrpc.ExpenseServiceImplBas
     UUID repayingUserId = toUuid(request.getRepayingUserId(), "Repaying user ID");
     UUID recipientUserId = toUuid(request.getRecipientUserId(), "Recipient user ID");
     UUID reportingUserId = toUuid(request.getReportingUserId(), "Reporting user ID");
+    GrpcAuthenticationContext.requireSameUser(reportingUserId);
+    authorization.requireMember(groupId, GrpcAuthenticationContext.requireUserId());
+
     MonetaryAmount moneyAmount = request.getMoneyAmount();
     BigDecimal amount = toBigDecimal(moneyAmount, "Repayment amount");
 
@@ -379,6 +398,8 @@ public class ExpenseGrpcService extends ExpenseServiceGrpc.ExpenseServiceImplBas
     UUID groupId = toUuid(request.getGroupId(), "Group ID");
     UUID repaymentId = toUuid(request.getRepaymentId(), "Repayment ID");
 
+    authorization.requireMember(groupId, GrpcAuthenticationContext.requireUserId());
+
     Optional<RepaymentDetails> repaymentDetails;
     try {
       repaymentDetails = expenseService.getRepayment(groupId, repaymentId);
@@ -417,6 +438,8 @@ public class ExpenseGrpcService extends ExpenseServiceGrpc.ExpenseServiceImplBas
       GetAllRepaymentsInGroupRequest request, StreamObserver<RepaymentsInGroup> responseObserver) {
     UUID groupId = toUuid(request.getGroupId(), "Group ID");
 
+    authorization.requireMember(groupId, GrpcAuthenticationContext.requireUserId());
+
     List<RepaymentDetails> repayments;
     try {
       repayments = expenseService.getAllRepaymentsInGroup(groupId);
@@ -453,6 +476,8 @@ public class ExpenseGrpcService extends ExpenseServiceGrpc.ExpenseServiceImplBas
       StreamObserver<RepaymentsInGroupOfUser> responseObserver) {
     UUID groupId = toUuid(request.getGroupId(), "Group ID");
     UUID userId = toUuid(request.getUserId(), "User ID");
+
+    authorization.requireMember(groupId, GrpcAuthenticationContext.requireUserId());
 
     List<RepaymentDetails> repayments;
     try {

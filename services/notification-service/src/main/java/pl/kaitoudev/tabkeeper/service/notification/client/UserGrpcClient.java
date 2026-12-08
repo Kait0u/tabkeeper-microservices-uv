@@ -15,6 +15,7 @@ import pl.kaitoudev.tabkeeper.service.notification.client.exception.UserServiceU
 import pl.kaitoudev.tabkeeper.service.notification.client.model.UserContactDetails;
 import pl.kaitoudev.tabkeeper.service.notification.domain.exception.NonexistentUserException;
 import pl.kaitoudev.tabkeeper.shared.grpc.availability.GrpcStubHolder;
+import pl.kaitoudev.tabkeeper.shared.security.client.ServiceTokenClient;
 
 /** Retrieves user contact details through User Service's discovery-backed gRPC API. */
 @Slf4j
@@ -24,6 +25,7 @@ public class UserGrpcClient implements UserDirectory {
   private static final Duration READ_TIMEOUT = Duration.ofSeconds(3);
 
   private final GrpcStubHolder<UserServiceGrpc.UserServiceBlockingStub> holder;
+  private final ServiceTokenClient serviceTokenClient;
 
   /**
    * Retrieves a user's display name and email address.
@@ -36,7 +38,8 @@ public class UserGrpcClient implements UserDirectory {
     GetUserRequest request = GetUserRequest.newBuilder().setUserId(userId.toString()).build();
     UserInfo response;
     try {
-      response = holder.getStub().withDeadlineAfter(READ_TIMEOUT).getUser(request);
+      response = holder.getStub().withCallCredentials(serviceTokenClient.credentials())
+          .withDeadlineAfter(READ_TIMEOUT).getUser(request);
     } catch (StatusRuntimeException ex) {
       throw translateFailure(userId, ex);
     }

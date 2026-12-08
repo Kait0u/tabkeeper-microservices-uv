@@ -27,6 +27,11 @@ public class UserService {
     return userRepository.findById(id);
   }
 
+  /** Resolves an exact email without exposing a searchable user directory. */
+  public Optional<User> findUserByEmail(String email) {
+    return userRepository.findByEmailIgnoreCase(email.strip());
+  }
+
   public Optional<User> getUserById(String id) {
     return userRepository.findById(UUID.fromString(id));
   }

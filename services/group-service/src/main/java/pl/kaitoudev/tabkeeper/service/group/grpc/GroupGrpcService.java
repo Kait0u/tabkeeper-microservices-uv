@@ -41,6 +41,8 @@ import pl.kaitoudev.tabkeeper.service.group.domain.mapper.GroupMemberMapper;
 import pl.kaitoudev.tabkeeper.service.group.domain.mapper.InvitationStatusMapper;
 import pl.kaitoudev.tabkeeper.service.group.domain.service.GroupInvitationService;
 import pl.kaitoudev.tabkeeper.service.group.domain.service.GroupService;
+import pl.kaitoudev.tabkeeper.service.group.domain.service.GroupAuthorizationService;
+import pl.kaitoudev.tabkeeper.shared.security.grpc.GrpcAuthenticationContext;
 import pl.kaitoudev.tabkeeper.shared.grpc.GrpcMappingUtils;
 
 @Slf4j
@@ -50,9 +52,12 @@ public class GroupGrpcService extends GroupServiceGrpc.GroupServiceImplBase {
 
   private final GroupService groupService;
   private final GroupInvitationService groupInvitationService;
+  private final GroupAuthorizationService authorization;
 
   @Override
   public void createGroup(CreateGroupRequest request, StreamObserver<GroupInfo> responseObserver) {
+    GrpcAuthenticationContext.requireSameUser(UUID.fromString(request.getOwnerId()));
+
     Group newGroup;
 
     try {
@@ -90,6 +95,11 @@ public class GroupGrpcService extends GroupServiceGrpc.GroupServiceImplBase {
 
   @Override
   public void getGroup(GetGroupRequest request, StreamObserver<GroupInfo> responseObserver) {
+    if (!GrpcAuthenticationContext.isService()) {
+      authorization.requireMember(
+          UUID.fromString(request.getGroupId()), GrpcAuthenticationContext.requireUserId());
+    }
+
     Optional<Group> optGroup =
         groupService.getGroupByIdWithMembers(UUID.fromString(request.getGroupId()));
 
@@ -120,6 +130,7 @@ public class GroupGrpcService extends GroupServiceGrpc.GroupServiceImplBase {
   @Override
   public void getGroupsForUser(
       GetGroupsForUserRequest request, StreamObserver<GetGroupsForUserResponse> responseObserver) {
+    GrpcAuthenticationContext.requireSameUser(UUID.fromString(request.getUserId()));
 
     List<Group> groupsForUser = groupService.getGroupsForUser(UUID.fromString(request.getUserId()));
 
@@ -150,6 +161,9 @@ public class GroupGrpcService extends GroupServiceGrpc.GroupServiceImplBase {
   @Override
   public void checkMembership(
       CheckMembershipRequest request, StreamObserver<CheckMembershipResponse> responseObserver) {
+    authorization.requireMember(
+        UUID.fromString(request.getGroupId()), GrpcAuthenticationContext.requireUserId());
+
     boolean isOwner =
         groupService.checkOwnership(
             UUID.fromString(request.getGroupId()), UUID.fromString(request.getUserId()));
@@ -175,6 +189,9 @@ public class GroupGrpcService extends GroupServiceGrpc.GroupServiceImplBase {
   public void inviteUserToGroup(
       InviteUserToGroupRequest request,
       StreamObserver<InviteUserToGroupResponse> responseObserver) {
+    GrpcAuthenticationContext.requireSameUser(UUID.fromString(request.getInvitedByUserId()));
+    authorization.requireOwner(
+        UUID.fromString(request.getGroupId()), GrpcAuthenticationContext.requireUserId());
 
     GroupInvitation groupInvitation;
     try {
@@ -223,6 +240,8 @@ public class GroupGrpcService extends GroupServiceGrpc.GroupServiceImplBase {
       return;
     }
 
+    GrpcAuthenticationContext.requireSameUser(groupInvitation.getInvitedUser());
+
     InvitationInfo.Builder responseBuilder =
         InvitationInfo.newBuilder()
             .setInvitationId(groupInvitation.getId().toString())
@@ -252,6 +271,10 @@ public class GroupGrpcService extends GroupServiceGrpc.GroupServiceImplBase {
 
     GroupInvitation groupInvitation;
     try {
+      GroupInvitation invitation = groupInvitationService.getGroupInvitation(
+          UUID.fromString(request.getInvitationId()));
+      GrpcAuthenticationContext.requireSameUser(invitation.getInvitedUser());
+
       groupInvitation =
           groupInvitationService.acceptInvitation(UUID.fromString(request.getInvitationId()));
     } catch (NonexistentInvitationException | NonexistentGroupException ex) {

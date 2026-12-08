@@ -44,6 +44,12 @@ eureka:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
 
 
+auth:
+  client:
+    id: notification-service
+    secret: ${NOTIFICATION_SERVICE_AUTH_SECRET:}
+    renewal-margin: ${AUTH_SERVICE_RENEWAL_MARGIN:30s}
+
 logging:
   level:
     root: INFO

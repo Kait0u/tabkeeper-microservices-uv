@@ -12,11 +12,16 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestParam;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import pl.kaitoudev.tabkeeper.gateway.client.UserGrpcClient;
 import pl.kaitoudev.tabkeeper.gateway.domain.user.UserDetails;
 import pl.kaitoudev.tabkeeper.gateway.dto.user.CreateUserRequest;
 import pl.kaitoudev.tabkeeper.gateway.dto.user.CreateUserResponse;
 import pl.kaitoudev.tabkeeper.gateway.dto.user.GetUserDetailsResponse;
+import pl.kaitoudev.tabkeeper.gateway.dto.user.FindUserResponse;
+import pl.kaitoudev.tabkeeper.gateway.domain.user.UserLookupDetails;
 
 /** Exposes user operations through the gateway. */
 @Tag(name = "Users")
@@ -26,6 +31,17 @@ import pl.kaitoudev.tabkeeper.gateway.dto.user.GetUserDetailsResponse;
 public class UserController {
 
   private final UserGrpcClient userGrpcClient;
+
+  /** Resolves an invitee without exposing their full profile. */
+  @GetMapping("/lookup")
+  public ResponseEntity<FindUserResponse> findUser(
+      @RequestParam @NotBlank @Email String email) {
+    UserLookupDetails user = userGrpcClient.findUserByEmail(email);
+
+    FindUserResponse response = new FindUserResponse(user.userId(), user.displayName());
+
+    return ResponseEntity.ok(response);
+  }
 
   /** Retrieves user details by user identifier. */
   @GetMapping("/{user_id}")

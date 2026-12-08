@@ -1,3 +1,12 @@
 auth:
   # Test-only value; never use as a deployment secret.
   jwt-secret: test-only-jwt-secret-not-for-deployments
+
+eureka:
+  client:
+    enabled: false
+
+spring:
+  cloud:
+    discovery:
+      enabled: false

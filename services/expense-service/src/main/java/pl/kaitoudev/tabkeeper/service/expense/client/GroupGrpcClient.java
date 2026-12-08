@@ -17,6 +17,7 @@ import pl.kaitoudev.tabkeeper.service.expense.client.exception.GroupServiceUnava
 import pl.kaitoudev.tabkeeper.service.expense.domain.exception.NonexistentGroupException;
 import pl.kaitoudev.tabkeeper.service.expense.domain.model.GroupDetails;
 import pl.kaitoudev.tabkeeper.shared.grpc.availability.GrpcStubHolder;
+import pl.kaitoudev.tabkeeper.shared.security.client.ServiceTokenClient;
 
 /** Retrieves the current group details needed to validate expense-service operations. */
 @Slf4j
@@ -26,6 +27,7 @@ public class GroupGrpcClient {
   private static final Duration READ_TIMEOUT = Duration.ofSeconds(3);
 
   private final GrpcStubHolder<GroupServiceGrpc.GroupServiceBlockingStub> holder;
+  private final ServiceTokenClient serviceTokenClient;
 
   /**
    * Retrieves a group's currency and membership through Group Service.
@@ -37,7 +39,8 @@ public class GroupGrpcClient {
     GetGroupRequest request = GetGroupRequest.newBuilder().setGroupId(groupId.toString()).build();
     GroupInfo response;
     try {
-      response = holder.getStub().withDeadlineAfter(READ_TIMEOUT).getGroup(request);
+      response = holder.getStub().withCallCredentials(serviceTokenClient.credentials())
+          .withDeadlineAfter(READ_TIMEOUT).getGroup(request);
     } catch (StatusRuntimeException ex) {
       throw translateFailure(groupId, ex);
     }

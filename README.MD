@@ -40,31 +40,34 @@ The REST gateway is at `http://localhost:8080`, Eureka at `http://localhost:8761
 Mailpit at `http://localhost:8025`, and RabbitMQ management at `http://localhost:15672`.
 User, Group, and Expense gRPC endpoints are on localhost ports 9090, 9091, and 9092.
 
-## User Service authentication — stage 1
+## Authentication
+
+See [the full authentication guide](docs/authentication.md) for all flows, class responsibilities,
+access policies, machine credential setup, verification steps, and known limitations.
 
 User Service exposes two separate gRPC services on the same port:
 
 - `tabkeeper.users.v1.UserService`: existing user operations.
-- `tabkeeper.auth.v1.AuthService`: `Login`, `Refresh`, and `Logout`.
+- `tabkeeper.auth.v1.AuthService`: `Login`, `Refresh`, `Logout`, and `AuthenticateService`.
 
 The auth contract is in
 [`auth_service.proto`](contracts/user-contracts/src/main/proto/tabkeeper/auth/v1/auth_service.proto).
-Downstream token verification, group authorization, service tokens, and login throttling
-are not implemented yet. Direct business-service calls are **not protected by these changes**.
-TLS remains a separate planned addition; do not expose plaintext credentials or bearer
-tokens over untrusted networks.
+JWT verification and user/group scoping are active at business-service RPC boundaries.
+Internal callers use short-lived machine tokens and receiver-owned method allowlists.
+TLS and login throttling remain separate work; do not expose plaintext credentials or
+bearer tokens over untrusted networks.
 
 Gateway auth integration is in progress: the gateway imports the shared JWT verifier,
 implements REST auth endpoints, applies explicit stateless HTTP access rules, and forwards
-verified access tokens on protected business RPCs. Downstream authentication and business
-authorization are still pending; this is not the completed system-wide auth integration.
+verified access tokens on protected business RPCs. Receiving services independently
+authenticate calls and apply user/resource or machine-method permissions.
 
 The gateway's `AuthGrpcClient` can call login, refresh, and logout through the existing
 discovery-managed User Service channel. Auth and User stubs share that channel; no separate
 connection or discovery loop is introduced. Auth calls use a five-second deadline and
 perform no application-level retries.
 
-The gateway and User Service receive the same `AUTH_JWT_SECRET`, `AUTH_ISSUER`, and
+Gateway, User, Group, and Expense services receive the same `AUTH_JWT_SECRET`, `AUTH_ISSUER`, and
 `AUTH_AUDIENCE` through Compose. Direct/IDE launches must provide the secret to each
 process separately. Token lifetimes remain User Service settings.
 
@@ -79,12 +82,47 @@ process separately. Token lifetimes remain User Service settings.
   60-second clock-skew tolerance.
 - `BearerTokenCallCredentials`: attaches a captured token to an individual gRPC call
   using `authorization: Bearer <token>` metadata without modifying shared channel state.
+- `JwtServerInterceptor`: reusable incoming-RPC authentication with an exact anonymous
+  method allowlist. It rejects missing/invalid bearer credentials, missing subjects,
+  and missing/unknown `principal_type` claims
+  with gRPC `UNAUTHENTICATED`, without returning token validation details.
+- `GrpcServiceAccessPolicy`: immutable, deny-by-default grants from exact RPC methods
+  to service identities. A service token without a grant receives `PERMISSION_DENIED`.
+- `GrpcAuthenticationContext`: exposes the verified JWT through gRPC's per-call context.
+  `Contexts.interceptCall` scopes it to service callbacks; anonymous RPCs have no JWT context.
 
 Applications opt in through explicit configuration imports, not custom auto-configuration.
 User Service imports key configuration for signing and keeps its token lifetimes,
 issuance, refresh persistence, and logout logic local. The gateway imports verification
 configuration; verification does not call Auth Service.
-The library defines no HTTP access rules, gRPC interceptors, or group permissions yet.
+The library defines no HTTP access rules or group permissions. User, Group, and Expense
+services register the interceptor; their local authorization helpers enforce resource scope.
+Expense and Notification use `ServiceTokenClient` for authenticated internal lookups.
+
+### Internal service RPC grants
+
+The receiving service owns its machine-access policy:
+
+| Receiver | RPC | Permitted service subjects |
+|---|---|---|
+| User Service | `UserService.GetUser` | `notification-service` |
+| Group Service | `GroupService.GetGroup` | `expense-service`, `notification-service` |
+
+`GrpcAccessPolicyConfig` in each receiver defines these grants using generated gRPC
+method descriptors. No other protected RPC has a machine grant. Public RPCs, once
+explicitly configured as anonymous, remain public independently of this policy.
+
+The interceptor distinguishes `principal_type=user` from `principal_type=service`.
+Service subjects must be listed for the requested method; user tokens do not receive
+machine privileges and must satisfy the owning service's user authorization.
+The allowlist itself neither checks user membership nor grants resource-scoped user access.
+The listed machine lookups are intended to work across resources without group membership;
+Expense Service must still authorize the requesting user before financial operations.
+
+These policies reuse the existing `GetUser`/`GetGroup` responses, not new reduced-data RPCs.
+Service-token issuance/acquisition and interceptor registration are active. Under the chosen HS256 trust
+model, holders of the shared signing secret can forge identities; the policy does not
+provide isolation from a compromised verifier.
 
 ### JWT configuration
 
@@ -97,11 +135,20 @@ Supply these settings externally; never commit the signing secret:
 | `AUTH_AUDIENCE` | Default `tabkeeper` |
 | `AUTH_ACCESS_TOKEN_LIFETIME` | Default `15m` |
 | `AUTH_REFRESH_TOKEN_LIFETIME` | Default `7d`; absolute session lifetime |
+| `AUTH_SERVICE_TOKEN_LIFETIME` | User Service; default `5m` |
+| `EXPENSE_SERVICE_AUTH_SECRET` | Expense Service's independent machine credential |
+| `EXPENSE_SERVICE_AUTH_SECRET_HASH` | Its SHA-256 hex digest, supplied only to User Service |
+| `NOTIFICATION_SERVICE_AUTH_SECRET` | Notification Service's independent machine credential |
+| `NOTIFICATION_SERVICE_AUTH_SECRET_HASH` | Its SHA-256 hex digest, supplied only to User Service |
+| `AUTH_SERVICE_RENEWAL_MARGIN` | Expense/Notification; default `30s` |
+
+Compose now requires both machine secrets and their matching digests. Follow the
+[provisioning commands](docs/authentication.md#8-configuration-and-provisioning) before startup.
 
 Lifetimes must be positive whole seconds, with access lifetime shorter than refresh lifetime.
 Access tokens issued near session expiry are capped at that expiry.
 The application does not generate a secret on startup: preserve the same value across
-restarts. The gateway and, when downstream verification is implemented, each service need this
+restarts. The gateway and each verifying business service need this
 same secret and must pin verification to HS256. Any holder of this secret can also issue
 tokens; this is the deliberate tradeoff of shared-secret signing.
 
@@ -157,8 +204,8 @@ Filter-level access denials use HTTP `403`; these framework responses do not use
 controller advice's ProblemDetail body. Auth RPC failures reaching the controller still
 use the existing gRPC-to-HTTP advice.
 
-Gateway authentication currently establishes identity only: it does not yet enforce
-group membership/ownership or protect direct calls to the business-service gRPC ports.
+Gateway authentication establishes identity. Receiving services enforce membership/ownership,
+actor equality, invitee-only acceptance, and method-scoped machine grants.
 
 ### Gateway-to-gRPC token forwarding
 
@@ -174,8 +221,7 @@ User registration and Auth login/refresh/logout RPCs do not depend on access tok
 Protected client calls without verified JWT authentication are rejected rather than
 forwarded anonymously. No raw incoming Authorization header is trusted or copied.
 
-This forwards identity but does not authorize business operations: receiving services
-still need token verification and membership/ownership enforcement.
+This forwards identity; receiving services independently verify it and enforce permissions.
 
 ### Auth RPC usage
 
@@ -203,5 +249,4 @@ Consumed digests are retained for replay detection; automatic expired-session cl
 not yet implemented.
 
 Logout and disabled-account refresh rejection do not immediately revoke existing access
-JWTs: those remain cryptographically valid until expiry. Normal business endpoint
-verification/authorization will be added in subsequent stages.
+JWTs: those remain cryptographically valid until expiry, including the verifier's clock-skew tolerance.

@@ -9,8 +9,12 @@ import pl.kaitoudev.tabkeeper.proto.auth.v1.LoginRequest;
 import pl.kaitoudev.tabkeeper.proto.auth.v1.LogoutRequest;
 import pl.kaitoudev.tabkeeper.proto.auth.v1.LogoutResponse;
 import pl.kaitoudev.tabkeeper.proto.auth.v1.RefreshTokenRequest;
+import pl.kaitoudev.tabkeeper.proto.auth.v1.ServiceCredentialsRequest;
+import pl.kaitoudev.tabkeeper.proto.auth.v1.ServiceTokenResponse;
 import pl.kaitoudev.tabkeeper.service.user.domain.model.AuthTokens;
 import pl.kaitoudev.tabkeeper.service.user.domain.service.AuthService;
+import pl.kaitoudev.tabkeeper.service.user.domain.service.ServiceAuthService;
+import pl.kaitoudev.tabkeeper.service.user.domain.model.ServiceAccessToken;
 import pl.kaitoudev.tabkeeper.shared.grpc.GrpcMappingUtils;
 
 /**
@@ -23,6 +27,22 @@ public class AuthGrpcService extends AuthServiceGrpc.AuthServiceImplBase {
   private static final String TOKEN_TYPE = "Bearer";
 
   private final AuthService authService;
+  private final ServiceAuthService serviceAuthService;
+
+  /** Authenticates a machine without requiring an existing access token or user account. */
+  @Override
+  public void authenticateService(
+      ServiceCredentialsRequest request, StreamObserver<ServiceTokenResponse> observer) {
+    ServiceAccessToken token =
+        serviceAuthService.authenticate(request.getClientId(), request.getClientSecret());
+
+    ServiceTokenResponse response = ServiceTokenResponse.newBuilder()
+        .setAccessToken(token.accessToken()).setTokenType(TOKEN_TYPE)
+        .setExpiresAt(GrpcMappingUtils.toProtobufTimestamp(token.expiresAt())).build();
+
+    observer.onNext(response);
+    observer.onCompleted();
+  }
 
   /** Exchanges an email/password pair for a new independent login session. */
   @Override

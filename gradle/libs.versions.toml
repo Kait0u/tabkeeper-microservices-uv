@@ -29,6 +29,7 @@ spring-cloud-gateway = { module = "org.springframework.cloud:spring-cloud-starte
 springdoc-openapi = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc-openapi" }
 spring-security-oauth2-jose = { module = "org.springframework.security:spring-security-oauth2-jose" }
 spring-context = { module = "org.springframework:spring-context" }
+spring-cloud-commons = { module = "org.springframework.cloud:spring-cloud-commons" }
 spring-cloud-netflix-eureka-client = { module = "org.springframework.cloud:spring-cloud-starter-netflix-eureka-client" }
 spring-cloud-netflix-eureka-server = { module = "org.springframework.cloud:spring-cloud-starter-netflix-eureka-server" }
 

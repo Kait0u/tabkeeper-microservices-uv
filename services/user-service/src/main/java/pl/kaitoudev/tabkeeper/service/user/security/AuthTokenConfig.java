@@ -13,7 +13,7 @@ import pl.kaitoudev.tabkeeper.shared.security.JwtKeyConfig;
 
 /** Provides library-backed HS256 signing using one externally configured shared secret. */
 @Configuration
-@EnableConfigurationProperties(AuthProperties.class)
+@EnableConfigurationProperties({AuthProperties.class, ServiceAuthProperties.class})
 @Import(JwtKeyConfig.class)
 public class AuthTokenConfig {
   /** Supplies a replaceable UTC clock for token/session expiry. */

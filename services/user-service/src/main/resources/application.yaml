@@ -48,6 +48,11 @@ auth:
   access-token-lifetime: ${AUTH_ACCESS_TOKEN_LIFETIME:15m}
   refresh-token-lifetime: ${AUTH_REFRESH_TOKEN_LIFETIME:7d}
   jwt-secret: ${AUTH_JWT_SECRET}
+  service:
+    token-lifetime: ${AUTH_SERVICE_TOKEN_LIFETIME:5m}
+    client-secret-hashes:
+      expense-service: ${EXPENSE_SERVICE_AUTH_SECRET_HASH:}
+      notification-service: ${NOTIFICATION_SERVICE_AUTH_SECRET_HASH:}
 
 logging:
   level:

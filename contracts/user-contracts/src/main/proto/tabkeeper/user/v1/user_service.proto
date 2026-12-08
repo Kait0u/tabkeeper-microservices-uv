@@ -10,6 +10,16 @@ option java_multiple_files = true;
 service UserService {
   rpc CreateUser(CreateUserRequest) returns (UserInfo);
   rpc GetUser(GetUserRequest) returns (UserInfo);
+  rpc FindUserByEmail(FindUserByEmailRequest) returns (UserLookupInfo);
+}
+
+message FindUserByEmailRequest {
+  string email = 1;
+}
+
+message UserLookupInfo {
+  string user_id = 1;
+  string display_name = 2;
 }
 
 // -----------------------------------------------------------------------------

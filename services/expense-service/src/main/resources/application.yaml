@@ -42,6 +42,15 @@ tabkeeper:
   grpc:
     discovery-refresh-interval: ${GRPC_DISCOVERY_REFRESH_INTERVAL:PT5S}
 
+auth:
+  issuer: ${AUTH_ISSUER:tabkeeper-user-service}
+  audience: ${AUTH_AUDIENCE:tabkeeper}
+  jwt-secret: ${AUTH_JWT_SECRET}
+  client:
+    id: expense-service
+    secret: ${EXPENSE_SERVICE_AUTH_SECRET:}
+    renewal-margin: ${AUTH_SERVICE_RENEWAL_MARGIN:30s}
+
 logging:
   level:
     root: INFO

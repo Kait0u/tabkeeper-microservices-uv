@@ -31,6 +31,7 @@ import pl.kaitoudev.tabkeeper.service.user.domain.repository.RefreshTokenReposit
 import pl.kaitoudev.tabkeeper.service.user.domain.repository.UserRepository;
 import pl.kaitoudev.tabkeeper.service.user.security.AuthProperties;
 import pl.kaitoudev.tabkeeper.shared.security.JwtProperties;
+import pl.kaitoudev.tabkeeper.shared.security.JwtPrincipalClaims;
 
 /**
  * Owns credential verification, user JWT issuance, and independent rotating login sessions.
@@ -58,16 +59,6 @@ public class AuthService {
    * Digest algorithm used only for high-entropy refresh credentials, not passwords.
    */
   private static final String TOKEN_DIGEST_ALGORITHM = "SHA-256";
-
-  /**
-   * Claim distinguishing people from future authenticated service identities.
-   */
-  private static final String PRINCIPAL_TYPE_CLAIM = "principal_type";
-
-  /**
-   * User principal marker; no roles or memberships are embedded.
-   */
-  private static final String USER_PRINCIPAL_TYPE = "user";
 
   private final PasswordEncoder passwordEncoder;
   private final UserRepository userRepository;
@@ -229,7 +220,7 @@ public class AuthService {
             .issuedAt(now)
             .expiresAt(accessExpiresAt)
             .id(UUID.randomUUID().toString())
-            .claim(PRINCIPAL_TYPE_CLAIM, USER_PRINCIPAL_TYPE)
+            .claim(JwtPrincipalClaims.PRINCIPAL_TYPE, JwtPrincipalClaims.USER)
             .build();
     JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).type("JWT").build();
     String accessToken =

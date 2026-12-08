@@ -42,6 +42,11 @@ eureka:
     metadata-map:
       gRPC_port: ${spring.grpc.server.port}
 
+auth:
+  issuer: ${AUTH_ISSUER:tabkeeper-user-service}
+  audience: ${AUTH_AUDIENCE:tabkeeper}
+  jwt-secret: ${AUTH_JWT_SECRET}
+
 logging:
   level:
     root: INFO

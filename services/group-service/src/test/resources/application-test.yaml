@@ -1,0 +1,12 @@
+auth:
+  # Test-only configuration, never a deployment credential.
+  jwt-secret: test-only-jwt-secret-not-for-deployments
+
+eureka:
+  client:
+    enabled: false
+
+spring:
+  cloud:
+    discovery:
+      enabled: false

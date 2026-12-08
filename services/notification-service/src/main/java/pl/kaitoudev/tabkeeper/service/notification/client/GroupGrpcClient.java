@@ -15,6 +15,7 @@ import pl.kaitoudev.tabkeeper.service.notification.client.exception.GroupService
 import pl.kaitoudev.tabkeeper.service.notification.client.model.GroupContactDetails;
 import pl.kaitoudev.tabkeeper.service.notification.domain.exception.NonexistentGroupException;
 import pl.kaitoudev.tabkeeper.shared.grpc.availability.GrpcStubHolder;
+import pl.kaitoudev.tabkeeper.shared.security.client.ServiceTokenClient;
 
 /** Retrieves group details through Group Service's discovery-backed gRPC API. */
 @Slf4j
@@ -24,6 +25,7 @@ public class GroupGrpcClient implements GroupDirectory {
   private static final Duration READ_TIMEOUT = Duration.ofSeconds(3);
 
   private final GrpcStubHolder<GroupServiceGrpc.GroupServiceBlockingStub> holder;
+  private final ServiceTokenClient serviceTokenClient;
 
   /**
    * Retrieves a group's display name.
@@ -36,7 +38,8 @@ public class GroupGrpcClient implements GroupDirectory {
     GetGroupRequest request = GetGroupRequest.newBuilder().setGroupId(groupId.toString()).build();
     GroupInfo response;
     try {
-      response = holder.getStub().withDeadlineAfter(READ_TIMEOUT).getGroup(request);
+      response = holder.getStub().withCallCredentials(serviceTokenClient.credentials())
+          .withDeadlineAfter(READ_TIMEOUT).getGroup(request);
     } catch (StatusRuntimeException ex) {
       throw translateFailure(groupId, ex);
     }

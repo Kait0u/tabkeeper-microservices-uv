@@ -5,10 +5,38 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.grpc.server.advice.GrpcAdvice;
 import org.springframework.grpc.server.advice.GrpcExceptionHandler;
 import pl.kaitoudev.tabkeeper.service.expense.domain.exception.InvalidRequestException;
+import pl.kaitoudev.tabkeeper.shared.security.exception.ForbiddenOperationException;
+import pl.kaitoudev.tabkeeper.shared.security.exception.UnauthenticatedCallerException;
+import pl.kaitoudev.tabkeeper.shared.security.exception.ServiceAuthenticationException;
+import pl.kaitoudev.tabkeeper.service.expense.client.exception.GroupServiceUnavailableException;
+import pl.kaitoudev.tabkeeper.service.expense.domain.exception.NonexistentGroupException;
 
 @Slf4j
 @GrpcAdvice
 public class GlobalGrpcExceptionHandler {
+  /** Rejects financial access outside the caller's group or actor identity. */
+  @GrpcExceptionHandler(ForbiddenOperationException.class)
+  public Status handleForbidden(ForbiddenOperationException exception) {
+    return Status.PERMISSION_DENIED.withDescription(exception.getMessage());
+  }
+
+  /** Rejects financial operations without verified user identity. */
+  @GrpcExceptionHandler(UnauthenticatedCallerException.class)
+  public Status handleUnauthenticated(UnauthenticatedCallerException exception) {
+    return Status.UNAUTHENTICATED.withDescription(exception.getMessage());
+  }
+
+  /** Reports internal identity/dependency outages without blaming the authenticated user. */
+  @GrpcExceptionHandler({ServiceAuthenticationException.class, GroupServiceUnavailableException.class})
+  public Status handleUnavailable(RuntimeException exception) {
+    return Status.UNAVAILABLE.withDescription("An internal dependency is unavailable.");
+  }
+
+  /** Maps a missing group discovered during authorization to resource absence. */
+  @GrpcExceptionHandler(NonexistentGroupException.class)
+  public Status handleMissingGroup(NonexistentGroupException exception) {
+    return Status.NOT_FOUND.withDescription(exception.getMessage());
+  }
 
   /** Reports malformed request data and domain validation failures as invalid client input. */
   @GrpcExceptionHandler(InvalidRequestException.class)

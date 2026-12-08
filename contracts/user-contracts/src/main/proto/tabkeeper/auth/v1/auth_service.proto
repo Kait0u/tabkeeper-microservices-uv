@@ -12,6 +12,7 @@ service AuthService {
   rpc Login(LoginRequest) returns (AuthTokenResponse);
   rpc Refresh(RefreshTokenRequest) returns (AuthTokenResponse);
   rpc Logout(LogoutRequest) returns (LogoutResponse);
+  rpc AuthenticateService(ServiceCredentialsRequest) returns (ServiceTokenResponse);
 }
 
 message LoginRequest {
@@ -29,6 +30,18 @@ message LogoutRequest {
 }
 
 message LogoutResponse {}
+
+// Machine credentials are not exposed through the public REST gateway.
+message ServiceCredentialsRequest {
+  string client_id = 1;
+  string client_secret = 2;
+}
+
+message ServiceTokenResponse {
+  string access_token = 1;
+  string token_type = 2;
+  google.protobuf.Timestamp expires_at = 3;
+}
 
 message AuthTokenResponse {
   string access_token = 1;
