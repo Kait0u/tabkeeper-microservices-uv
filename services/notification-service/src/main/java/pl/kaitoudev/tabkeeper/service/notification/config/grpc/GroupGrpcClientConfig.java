@@ -28,7 +28,7 @@ public class GroupGrpcClientConfig {
       new GrpcStubHolder<>(SERVICE_ID, GroupServiceGrpc::newBlockingStub, UNAVAILABLE_SERVICE_ID);
 
   /** Exposes the shared Group Service stub holder to the group directory client. */
-  @Bean
+  @Bean(destroyMethod = "close")
   public GrpcStubHolder<GroupServiceGrpc.GroupServiceBlockingStub> groupServiceStubHolder() {
     return holder;
   }

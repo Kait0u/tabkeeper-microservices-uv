@@ -27,7 +27,7 @@ public class GroupGrpcClientConfig {
   private final GrpcStubHolder<GroupServiceGrpc.GroupServiceBlockingStub> holder =
       new GrpcStubHolder<>(SERVICE_ID, GroupServiceGrpc::newBlockingStub, UNAVAILABLE_SERVICE_ID);
 
-  @Bean
+  @Bean(destroyMethod = "close")
   public GrpcStubHolder<GroupServiceGrpc.GroupServiceBlockingStub> groupServiceStubHolder() {
     return holder;
   }

@@ -27,7 +27,7 @@ public class ExpenseGrpcClientConfig {
   private final GrpcStubHolder<ExpenseServiceGrpc.ExpenseServiceBlockingStub> holder =
       new GrpcStubHolder<>(SERVICE_ID, ExpenseServiceGrpc::newBlockingStub, UNAVAILABLE_SERVICE_ID);
 
-  @Bean
+  @Bean(destroyMethod = "close")
   public GrpcStubHolder<ExpenseServiceGrpc.ExpenseServiceBlockingStub> expenseServiceStubHolder() {
     return holder;
   }

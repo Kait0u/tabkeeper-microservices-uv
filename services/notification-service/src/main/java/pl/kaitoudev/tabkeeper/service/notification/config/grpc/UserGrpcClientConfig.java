@@ -28,7 +28,7 @@ public class UserGrpcClientConfig {
       new GrpcStubHolder<>(SERVICE_ID, UserServiceGrpc::newBlockingStub, UNAVAILABLE_SERVICE_ID);
 
   /** Exposes the shared User Service stub holder to the user directory client. */
-  @Bean
+  @Bean(destroyMethod = "close")
   public GrpcStubHolder<UserServiceGrpc.UserServiceBlockingStub> userServiceStubHolder() {
     return holder;
   }

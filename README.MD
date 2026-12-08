@@ -102,6 +102,10 @@ The shared security module uses the BOM-managed SLF4J API with each service's ex
 logging backend. Successful service-token acquisition/renewal logs the client ID and
 expiry at INFO level, never credentials.
 
+Discovery-managed gRPC stub holders close retired channels on replacement, including
+unavailable placeholders, and close their current channel on application shutdown.
+Cleanup allows up to ten seconds for active RPCs to finish before forcing closure.
+
 ### Internal service RPC grants
 
 The receiving service owns its machine-access policy:
