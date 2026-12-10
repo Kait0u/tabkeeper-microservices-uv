@@ -60,6 +60,7 @@ The selected development work above remains the agreed implementation plan.
 - **Configuration hardening:** authentication and TLS for Config Server, which currently relies on network isolation.
 - **Live configuration refresh:** apply supported changes without restarting services.
 - **Trace persistence:** keep Jaeger traces across restarts with a storage backend and a volume.
+- **Standardized service clients:** share the gRPC discovery/channel setup, then provide reusable client modules that expose one complete record per response, from which callers take what they need. Not planned before submission.
 - **#13 Microservices Testing:** broaden financial edge-case, concurrency, and end-to-end failure coverage.
 - **#12 Load Balancing:** replace first-instance gRPC selection with replica-aware balancing.
 - **#9 Resilience and Fault Tolerance:** build on existing deadlines and token-cache fallback with circuit breaking and dependency-outage scenarios, without automatically retrying financial writes.
