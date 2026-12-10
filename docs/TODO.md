@@ -6,10 +6,10 @@ Keep the current REST-to-gRPC gateway; no gateway-framework migration.
 
 - [x] **#8 Authentication and Authorization — For Volunteers:** implemented and deployed user JWT authentication, rotating refresh sessions/logout, machine-token authentication/renewal, incoming gRPC enforcement, and resource/actor authorization. See [authentication.md](authentication.md).
 - [x] **#7 Centralized Configuration — For Volunteers:** implemented and deployed Spring Cloud Config Server for the gateway and four services, with secrets kept out of the served files. Verified that a central log-level change applies on service restart, without a rebuild; there is no live refresh. See [configuration.md](configuration.md).
-- [ ] **Traceability — supports #10 and #14:** correlate requests, events, and logs across REST, gRPC, and RabbitMQ; preserve correlation through notification processing.
+- [x] **Traceability — supports #10 and #14:** a shared trace ID now correlates requests, events, and service logs across REST, gRPC, and RabbitMQ, including notification processing. See [tracing.md](tracing.md).
 - [ ] **Caching — optional within Required #2:** choose suitable lookup/calculation caches, define expiry/invalidation, and test freshness; avoid stale authorization decisions or financial results.
 - [ ] **#14 Monitoring and Logging — For Volunteers:** build on existing logs/Dozzle with useful service metrics and dashboards; verify that logs are correlated and exclude secrets.
-- [ ] **#10 Distributed Tracing — For Volunteers:** instrument REST, gRPC, and RabbitMQ flows and demonstrate an end-to-end trace in a tracing backend.
+- [x] **#10 Distributed Tracing — For Volunteers:** implemented and deployed Micrometer Tracing with OpenTelemetry and Jaeger; verified end-to-end traces from the Bruno workflow. See [tracing.md](tracing.md).
 - [ ] **#17 Security Best Practices — For Volunteers (last planned extra):** add TLS for the public API and internal token-bearing connections; decide certificate provisioning and trust configuration before implementation. mTLS is not yet agreed.
 - [ ] Document each addition, its configuration, and a reproducible verification scenario in the README/report.
 
@@ -59,6 +59,7 @@ The selected development work above remains the agreed implementation plan.
 - **Mutual service authentication:** consider mTLS after the planned TLS work; provisioning and trust management would need a separate decision.
 - **Configuration hardening:** authentication and TLS for Config Server, which currently relies on network isolation.
 - **Live configuration refresh:** apply supported changes without restarting services.
+- **Trace persistence:** keep Jaeger traces across restarts with a storage backend and a volume.
 - **#13 Microservices Testing:** broaden financial edge-case, concurrency, and end-to-end failure coverage.
 - **#12 Load Balancing:** replace first-instance gRPC selection with replica-aware balancing.
 - **#9 Resilience and Fault Tolerance:** build on existing deadlines and token-cache fallback with circuit breaking and dependency-outage scenarios, without automatically retrying financial writes.
