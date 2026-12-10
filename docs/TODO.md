@@ -5,7 +5,7 @@
 Keep the current REST-to-gRPC gateway; no gateway-framework migration.
 
 - [x] **#8 Authentication and Authorization — For Volunteers:** implemented and deployed user JWT authentication, rotating refresh sessions/logout, machine-token authentication/renewal, incoming gRPC enforcement, and resource/actor authorization. See [authentication.md](authentication.md).
-- [ ] **#7 Centralized Configuration — For Volunteers:** centralize shared/service configuration and demonstrate supported configuration changes without redeployment; keep secrets out of tracked configuration.
+- [x] **#7 Centralized Configuration — For Volunteers:** implemented and deployed Spring Cloud Config Server for the gateway and four services, with secrets kept out of the served files. Verified that a central log-level change applies on service restart, without a rebuild; there is no live refresh. See [configuration.md](configuration.md).
 - [ ] **Traceability — supports #10 and #14:** correlate requests, events, and logs across REST, gRPC, and RabbitMQ; preserve correlation through notification processing.
 - [ ] **Caching — optional within Required #2:** choose suitable lookup/calculation caches, define expiry/invalidation, and test freshness; avoid stale authorization decisions or financial results.
 - [ ] **#14 Monitoring and Logging — For Volunteers:** build on existing logs/Dozzle with useful service metrics and dashboards; verify that logs are correlated and exclude secrets.
@@ -57,6 +57,8 @@ The selected development work above remains the agreed implementation plan.
 - **Authentication hardening:** login/machine-auth rate limiting, expired refresh-session cleanup, and dedicated authorization/replay/concurrency test coverage.
 - **Stronger identity isolation:** asymmetric JWT signing and key rotation to avoid distributing signing capability to every verifier.
 - **Mutual service authentication:** consider mTLS after the planned TLS work; provisioning and trust management would need a separate decision.
+- **Configuration hardening:** authentication and TLS for Config Server, which currently relies on network isolation.
+- **Live configuration refresh:** apply supported changes without restarting services.
 - **#13 Microservices Testing:** broaden financial edge-case, concurrency, and end-to-end failure coverage.
 - **#12 Load Balancing:** replace first-instance gRPC selection with replica-aware balancing.
 - **#9 Resilience and Fault Tolerance:** build on existing deadlines and token-cache fallback with circuit breaking and dependency-outage scenarios, without automatically retrying financial writes.
