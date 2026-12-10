@@ -7,3 +7,32 @@ logging:
   level:
     root: INFO
     pl.kaitoudev.tabkeeper: DEBUG
+
+spring:
+  rabbitmq:
+    template:
+      observation-enabled: true
+    listener:
+      simple:
+        observation-enabled: true
+
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_TRACING_ENDPOINT:http://jaeger:4318/v1/traces}
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  observations:
+    enable:
+      # Keeps traces readable: no security-filter spans or periodic discovery tasks.
+      spring:
+        security: false
+      tasks:
+        scheduled: false

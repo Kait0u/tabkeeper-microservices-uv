@@ -10,6 +10,7 @@ dependencies {
     implementation(project(":shared:security"))
 
     implementation(libs.spring.boot.actuator)
+    implementation(libs.spring.boot.opentelemetry)
     implementation(libs.spring.boot.security.oauth2.resource.server)
     implementation(libs.spring.cloud.gateway)
     implementation(libs.springdoc.openapi)

@@ -23,6 +23,7 @@ dependencies {
 
     // Health
     implementation(libs.spring.boot.actuator)
+    implementation(libs.spring.boot.opentelemetry)
 
     // Config
     implementation(libs.spring.cloud.config)

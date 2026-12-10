@@ -30,7 +30,7 @@ All in `infra/config-server/config/`:
 
 | File | Used by | Contents |
 |---|---|---|
-| `application.yaml` | all clients | Eureka URL, log levels |
+| `application.yaml` | all clients | Eureka URL, log levels, [tracing](tracing.md), metrics export off |
 | `tabkeeper-gateway.yaml` | Gateway | Eureka registry, JWT verification, health visibility, gRPC discovery interval |
 | `tabkeeper-user-service.yaml` | User | database/JPA/Flyway, gRPC port, RabbitMQ, Eureka instance, token issuance, machine secret hashes |
 | `tabkeeper-group-service.yaml` | Group | database/JPA/Flyway, gRPC port, RabbitMQ, Eureka instance, JWT verification |

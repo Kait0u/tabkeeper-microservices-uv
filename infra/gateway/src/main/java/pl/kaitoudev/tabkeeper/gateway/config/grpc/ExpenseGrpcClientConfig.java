@@ -2,6 +2,7 @@ package pl.kaitoudev.tabkeeper.gateway.config.grpc;
 
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
+import io.micrometer.core.instrument.binder.grpc.ObservationGrpcClientInterceptor;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -24,6 +25,7 @@ public class ExpenseGrpcClientConfig {
   public static final String UNAVAILABLE_SERVICE_ID = "unavailable-expense-service";
 
   private final DiscoveryClient discoveryClient;
+  private final ObservationGrpcClientInterceptor observationInterceptor;
   private final GrpcStubHolder<ExpenseServiceGrpc.ExpenseServiceBlockingStub> holder =
       new GrpcStubHolder<>(SERVICE_ID, ExpenseServiceGrpc::newBlockingStub, UNAVAILABLE_SERVICE_ID);
 
@@ -66,6 +68,7 @@ public class ExpenseGrpcClientConfig {
 
     ManagedChannel channel =
         ManagedChannelBuilder.forAddress(serviceInstance.getHost(), Integer.parseInt(grpcPort))
+            .intercept(observationInterceptor)
             .usePlaintext()
             .build();
     holder.update(channel);

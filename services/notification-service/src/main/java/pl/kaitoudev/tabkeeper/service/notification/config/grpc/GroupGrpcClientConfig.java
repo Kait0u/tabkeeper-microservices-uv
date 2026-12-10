@@ -2,6 +2,7 @@ package pl.kaitoudev.tabkeeper.service.notification.config.grpc;
 
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
+import io.micrometer.core.instrument.binder.grpc.ObservationGrpcClientInterceptor;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -24,6 +25,7 @@ public class GroupGrpcClientConfig {
   public static final String UNAVAILABLE_SERVICE_ID = "unavailable-group-service";
 
   private final DiscoveryClient discoveryClient;
+  private final ObservationGrpcClientInterceptor observationInterceptor;
   private final GrpcStubHolder<GroupServiceGrpc.GroupServiceBlockingStub> holder =
       new GrpcStubHolder<>(SERVICE_ID, GroupServiceGrpc::newBlockingStub, UNAVAILABLE_SERVICE_ID);
 
@@ -65,6 +67,7 @@ public class GroupGrpcClientConfig {
 
     ManagedChannel channel =
         ManagedChannelBuilder.forAddress(serviceInstance.getHost(), Integer.parseInt(grpcPort))
+            .intercept(observationInterceptor)
             .usePlaintext()
             .build();
     holder.update(channel);

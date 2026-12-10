@@ -13,6 +13,12 @@ management:
     health:
       show-details: never
       show-components: never
+  observations:
+    enable:
+      # Keeps Eureka heartbeats and registry fetches out of traces.
+      http:
+        client:
+          requests: false
 
 tabkeeper:
   grpc:

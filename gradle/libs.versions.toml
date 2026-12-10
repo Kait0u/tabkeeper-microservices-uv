@@ -16,6 +16,7 @@ spring-cloud-bom = { module = "org.springframework.cloud:spring-cloud-dependenci
 spring-boot-core = { module = "org.springframework.boot:spring-boot" }
 spring-boot-web-server = { module = "org.springframework.boot:spring-boot-web-server" }
 spring-boot-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
+spring-boot-opentelemetry = { module = "org.springframework.boot:spring-boot-starter-opentelemetry" }
 spring-boot-grpc-client = { module = "org.springframework.boot:spring-boot-starter-grpc-client" }
 spring-boot-grpc-server = { module = "org.springframework.boot:spring-boot-starter-grpc-server" }
 spring-boot-rabbitmq = { module = "org.springframework.boot:spring-boot-starter-amqp" }

@@ -21,3 +21,9 @@ spring:
 logging:
   level:
     pl.kaitoudev.tabkeeper: DEBUG
+
+management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
