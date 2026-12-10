@@ -1,12 +1,26 @@
 auth:
   # Business tests mock Group Service; no machine credential or issuer connection is needed.
+  issuer: tabkeeper-user-service
+  audience: tabkeeper
   jwt-secret: test-only-jwt-secret-not-for-deployments
+  client:
+    id: expense-service
+    renewal-margin: 30s
 
 eureka:
   client:
     enabled: false
 
 spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
   cloud:
+    config:
+      enabled: false
     discovery:
       enabled: false
+
+logging:
+  level:
+    pl.kaitoudev.tabkeeper: DEBUG

@@ -1,5 +1,7 @@
 auth:
   # Test-only configuration, never a deployment credential.
+  issuer: tabkeeper-user-service
+  audience: tabkeeper
   jwt-secret: test-only-jwt-secret-not-for-deployments
 
 eureka:
@@ -7,6 +9,15 @@ eureka:
     enabled: false
 
 spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
   cloud:
+    config:
+      enabled: false
     discovery:
       enabled: false
+
+logging:
+  level:
+    pl.kaitoudev.tabkeeper: DEBUG

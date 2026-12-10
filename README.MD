@@ -40,6 +40,13 @@ The REST gateway is at `http://localhost:8080`, Eureka at `http://localhost:8761
 Mailpit at `http://localhost:8025`, and RabbitMQ management at `http://localhost:15672`.
 User, Group, and Expense gRPC endpoints are on localhost ports 9090, 9091, and 9092.
 
+## Configuration
+
+The gateway and the four services fetch their settings from Config Server at startup.
+The files are in `infra/config-server/config/`; restart a service to apply a change.
+Launches outside Compose need a local Config Server and `CONFIG_SERVER_URL`.
+See [the configuration guide](docs/configuration.md).
+
 ## Authentication
 
 See [the full authentication guide](docs/authentication.md) for all flows, class responsibilities,

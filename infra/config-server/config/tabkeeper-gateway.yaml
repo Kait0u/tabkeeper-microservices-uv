@@ -1,0 +1,19 @@
+eureka:
+  client:
+    fetch-registry: true
+    registry-fetch-interval-seconds: 30
+
+auth:
+  issuer: ${AUTH_ISSUER:tabkeeper-user-service}
+  audience: ${AUTH_AUDIENCE:tabkeeper}
+  jwt-secret: ${AUTH_JWT_SECRET}
+
+management:
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+
+tabkeeper:
+  grpc:
+    discovery-refresh-interval: ${GRPC_DISCOVERY_REFRESH_INTERVAL:PT5S}

@@ -1,0 +1,29 @@
+spring:
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:tabkeeper-app}
+    password: ${RABBITMQ_APP_PASSWORD}
+
+  mail:
+    host: ${MAILPIT_HOST:mailpit}
+    port: ${MAILPIT_PORT:1025}
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+
+tabkeeper:
+  notification-service:
+    email:
+      from-email: notifications@tabkeeper.local
+  grpc:
+    discovery-refresh-interval: ${GRPC_DISCOVERY_REFRESH_INTERVAL:PT5S}
+
+auth:
+  client:
+    id: notification-service
+    secret: ${NOTIFICATION_SERVICE_AUTH_SECRET:}
+    renewal-margin: ${AUTH_SERVICE_RENEWAL_MARGIN:30s}

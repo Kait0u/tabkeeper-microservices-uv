@@ -1,12 +1,27 @@
 auth:
   # Test-only value; never use as a deployment secret.
+  issuer: tabkeeper-user-service
+  audience: tabkeeper
   jwt-secret: test-only-jwt-secret-not-for-deployments
+  access-token-lifetime: 15m
+  refresh-token-lifetime: 7d
+  service:
+    token-lifetime: 5m
 
 eureka:
   client:
     enabled: false
 
 spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
   cloud:
+    config:
+      enabled: false
     discovery:
       enabled: false
+
+logging:
+  level:
+    pl.kaitoudev.tabkeeper: DEBUG

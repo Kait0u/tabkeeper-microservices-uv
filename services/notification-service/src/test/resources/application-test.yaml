@@ -1,9 +1,23 @@
+auth:
+  client:
+    id: notification-service
+    renewal-margin: 30s
+
+tabkeeper:
+  notification-service:
+    email:
+      from-email: notifications@tabkeeper.local
+
 eureka:
   client:
     enabled: false
 
 spring:
+  mail:
+    host: localhost
   cloud:
+    config:
+      enabled: false
     discovery:
       enabled: false
   rabbitmq:
@@ -12,3 +26,7 @@ spring:
         auto-startup: false
       direct:
         auto-startup: false
+
+logging:
+  level:
+    pl.kaitoudev.tabkeeper: DEBUG

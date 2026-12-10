@@ -12,11 +12,18 @@ services:
     labels:
       dev.tabkeeper.logs: "true"
     ports: [ "8080:8080" ]
+    networks:
+      - default
+      - confignet
     environment:
       EUREKA_URL: http://discovery:8761/eureka/
+      CONFIG_SERVER_URL: http://config-server:8888
       AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:?Required}
       AUTH_ISSUER: ${AUTH_ISSUER:-tabkeeper-user-service}
       AUTH_AUDIENCE: ${AUTH_AUDIENCE:-tabkeeper}
+    depends_on:
+      config-server:
+        condition: service_healthy
 
   # ================================================================================================
   # Discovery (Eureka)
@@ -38,6 +45,22 @@ services:
       start_period: 20s
 
   # ================================================================================================
+  # Config Server
+  # ================================================================================================
+
+  config-server:
+    build:
+      context: .
+      dockerfile: infra/config-server/Dockerfile
+    networks: [ confignet ]
+    volumes: [ "./infra/config-server/config:/config:ro" ]
+    healthcheck:
+      test: [ "CMD-SHELL", "wget -q -O /dev/null http://localhost:8888/actuator/health || exit 1" ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # ================================================================================================
   # User Service
   # ================================================================================================
   user-service:
@@ -48,8 +71,12 @@ services:
     labels:
       dev.tabkeeper.logs: "true"
     ports: [ "9090:9090" ]
+    networks:
+      - default
+      - confignet
     environment:
       EUREKA_URL: http://discovery:8761/eureka/
+      CONFIG_SERVER_URL: http://config-server:8888
       SPRING_DATASOURCE_URL: jdbc:postgresql://db-user-service:5432/user_service
       SPRING_DATASOURCE_USERNAME: us
       SPRING_DATASOURCE_PASSWORD: ${USER_DB_PASSWORD:?Required}
@@ -68,6 +95,9 @@ services:
     depends_on:
       db-user-service:
         condition: service_healthy
+      config-server:
+        condition: service_healthy
+
 
   db-user-service:
     image: postgres:18-alpine
@@ -94,8 +124,12 @@ services:
     labels:
       dev.tabkeeper.logs: "true"
     ports: [ "9091:9090" ]
+    networks:
+      - default
+      - confignet
     environment:
       EUREKA_URL: http://discovery:8761/eureka/
+      CONFIG_SERVER_URL: http://config-server:8888
       SPRING_DATASOURCE_URL: jdbc:postgresql://db-group-service:5432/group_service
       SPRING_DATASOURCE_USERNAME: gs
       SPRING_DATASOURCE_PASSWORD: ${GROUP_DB_PASSWORD:?Required}
@@ -108,6 +142,8 @@ services:
       RABBITMQ_APP_PASSWORD: ${RABBITMQ_APP_PASSWORD:?Required}
     depends_on:
       db-group-service:
+        condition: service_healthy
+      config-server:
         condition: service_healthy
 
   db-group-service:
@@ -135,8 +171,12 @@ services:
     labels:
       dev.tabkeeper.logs: "true"
     ports: [ "9092:9090" ]
+    networks:
+      - default
+      - confignet
     environment:
       EUREKA_URL: http://discovery:8761/eureka/
+      CONFIG_SERVER_URL: http://config-server:8888
       SPRING_DATASOURCE_URL: jdbc:postgresql://db-expense-service:5432/expense_service
       SPRING_DATASOURCE_USERNAME: es
       SPRING_DATASOURCE_PASSWORD: ${EXPENSE_DB_PASSWORD:?Required}
@@ -151,6 +191,8 @@ services:
       RABBITMQ_APP_PASSWORD: ${RABBITMQ_APP_PASSWORD:?Required}
     depends_on:
       db-expense-service:
+        condition: service_healthy
+      config-server:
         condition: service_healthy
 
   db-expense-service:
@@ -181,8 +223,10 @@ services:
     networks:
       - default
       - mailpit
+      - confignet
     environment:
       EUREKA_URL: http://discovery:8761/eureka/
+      CONFIG_SERVER_URL: http://config-server:8888
       SPRING_MAIL_HOST: mailpit
       SPRING_MAIL_PORT: "1025"
       NOTIFICATION_SERVICE_AUTH_SECRET: ${NOTIFICATION_SERVICE_AUTH_SECRET:?Required}
@@ -191,6 +235,11 @@ services:
       RABBITMQ_PORT: "5672"
       RABBITMQ_USERNAME: tabkeeper-app
       RABBITMQ_APP_PASSWORD: ${RABBITMQ_APP_PASSWORD:?Required}
+    depends_on:
+      mailpit:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
 
 
   mailpit:
@@ -262,3 +311,5 @@ volumes:
 networks:
   default: {}
   mailpit: {}
+  confignet:
+    internal: true

@@ -25,6 +25,7 @@ include(
     // Infra
     "infra:gateway",
     "infra:discovery",
+    "infra:config-server",
 
     // Microservices
     "services:expense-service",
