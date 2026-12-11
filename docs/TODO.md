@@ -8,7 +8,7 @@ Keep the current REST-to-gRPC gateway; no gateway-framework migration.
 - [x] **#7 Centralized Configuration — For Volunteers:** implemented and deployed Spring Cloud Config Server for the gateway and four services, with secrets kept out of the served files. Verified that a central log-level change applies on service restart, without a rebuild; there is no live refresh. See [configuration.md](configuration.md).
 - [x] **Traceability — supports #10 and #14:** a shared trace ID now correlates requests, events, and service logs across REST, gRPC, and RabbitMQ, including notification processing. See [tracing.md](tracing.md).
 - [x] **Caching — optional within Required #2:** implemented and deployed short-lived Caffeine caches for Notification Service user/group lookups; authorization and financial results are not cached. Jaeger showed lookups in one workflow run falling from 10 to 3. See [caching.md](caching.md).
-- [ ] **#14 Monitoring and Logging — For Volunteers:** build on existing logs/Dozzle with useful service metrics and dashboards; verify that logs are correlated and exclude secrets.
+- [x] **#14 Monitoring and Logging — For Volunteers:** implemented and deployed Prometheus and Grafana with a 10-panel dashboard (traffic, errors, latency, RabbitMQ, cache, JVM). Logs are correlated by trace ID and were audited: no secrets, and email addresses replaced by a placeholder. See [monitoring.md](monitoring.md).
 - [x] **#10 Distributed Tracing — For Volunteers:** implemented and deployed Micrometer Tracing with OpenTelemetry and Jaeger; verified end-to-end traces from the Bruno workflow. See [tracing.md](tracing.md).
 - [ ] **#17 Security Best Practices — For Volunteers (last planned extra):** add TLS for the public API and internal token-bearing connections; decide certificate provisioning and trust configuration before implementation. mTLS is not yet agreed.
 - [ ] Document each addition, its configuration, and a reproducible verification scenario in the README/report.
@@ -46,7 +46,7 @@ Based on the assignment PDF (page 5) and the teacher’s answer in `documentatio
 
 - [ ] **#11 Event-Driven Architecture:** demonstrate and document the existing RabbitMQ event flows.
 - [ ] **#15 API Versioning:** document the existing REST `/api/v1` and protobuf `v1` compatibility policy.
-- [ ] **#14 Monitoring and Logging:** demonstrate existing service/token-renewal logs and Dozzle; distinguish these from the planned metrics/dashboards.
+- [ ] **#14 Monitoring and Logging:** prepare the demonstration: the Grafana dashboard during a Bruno run, a deliberate failure, and logs in Dozzle correlated by trace ID.
 
 ## Future expansion directions — documentation only
 
@@ -62,6 +62,7 @@ The selected development work above remains the agreed implementation plan.
 - **Trace persistence:** keep Jaeger traces across restarts with a storage backend and a volume.
 - **Standardized service clients:** share the gRPC discovery/channel setup, then provide reusable client modules that expose one complete record per response, from which callers take what they need. Not planned before submission.
 - **Cache improvements:** event-based invalidation, visible hit/miss statistics, and verification of expiry.
+- **Monitoring improvements:** alerting, metrics for databases and the RabbitMQ broker, central log storage, and linking Grafana to Jaeger traces.
 - **#13 Microservices Testing:** broaden financial edge-case, concurrency, and end-to-end failure coverage.
 - **#12 Load Balancing:** replace first-instance gRPC selection with replica-aware balancing.
 - **#9 Resilience and Fault Tolerance:** build on existing deadlines and token-cache fallback with circuit breaking and dependency-outage scenarios, without automatically retrying financial writes.

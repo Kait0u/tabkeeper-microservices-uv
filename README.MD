@@ -27,7 +27,7 @@ gradle build -x test
 
 Configure PostgreSQL and RabbitMQ credentials through the environment or an ignored
 `.env` file: `USER_DB_PASSWORD`, `GROUP_DB_PASSWORD`, `EXPENSE_DB_PASSWORD`,
-`RABBITMQ_PASSWORD`, and `RABBITMQ_APP_PASSWORD`. Provision the ignored broker definitions
+`RABBITMQ_PASSWORD`, `RABBITMQ_APP_PASSWORD`, and `GRAFANA_ADMIN_PASSWORD`. Provision the ignored broker definitions
 as described in [RabbitMQ setup](docker/rabbitmq/README.md).
 
 User Service now also requires the signing secret described below. Once configured:
@@ -41,6 +41,9 @@ Mailpit at `http://localhost:8025`, and RabbitMQ management at `http://localhost
 User, Group, and Expense gRPC endpoints are on localhost ports 9090, 9091, and 9092.
 Services find each other through Eureka; see [service discovery](docs/discovery.md).
 Jaeger traces are at `http://localhost:16686`; see [the tracing guide](docs/tracing.md).
+The Grafana dashboard is at `http://localhost:3000` (user `admin`), Prometheus at
+`http://localhost:9095`, and live logs in Dozzle at `http://localhost:9999`; see
+[monitoring and logging](docs/monitoring.md).
 
 ## Configuration
 

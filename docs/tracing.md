@@ -121,7 +121,7 @@ Settings are served by Config Server (see [configuration.md](configuration.md)).
 | `management.opentelemetry.tracing.export.otlp.endpoint` | `http://jaeger:4318/v1/traces` | Destination; override with `OTLP_TRACING_ENDPOINT` |
 | `spring.rabbitmq.template.observation-enabled` | `true` | Trace publishing |
 | `spring.rabbitmq.listener.simple.observation-enabled` | `true` | Trace consuming |
-| `management.otlp.metrics.export.enabled` | `false` | The starter also exports metrics, and nothing receives them yet |
+| `management.otlp.metrics.export.enabled` | `true` | The starter also exports metrics; they go to Prometheus (see [monitoring.md](monitoring.md)) |
 | `management.observations.enable.spring.security` | `false` | Hides internal security-filter spans |
 | `management.observations.enable.tasks.scheduled` | `false` | Hides the 5-second gRPC discovery tasks |
 
@@ -241,4 +241,4 @@ Checked on the Compose deployment after running the Bruno workflow:
 - Sampling 100% suits a demonstration; a busy system would sample a fraction.
 - Database queries and email delivery have no spans of their own; their time is part of the
   enclosing span.
-- Metrics and dashboards are not covered.
+- Metrics and dashboards are covered separately in [monitoring.md](monitoring.md).

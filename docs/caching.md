@@ -129,4 +129,5 @@ Not verified: expiry after 60 seconds. There is no automated cache test.
 - The cache is local to one instance and is emptied by a restart. Several instances would each
   keep their own copy.
 - No event-based invalidation.
-- Hit and miss statistics are recorded but not displayed; this needs metrics monitoring.
+- Hit and miss statistics are shown only as a hit ratio on the Grafana dashboard (see
+  [monitoring.md](monitoring.md)), which counts from the last restart.
