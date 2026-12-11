@@ -35,7 +35,7 @@ All in `infra/config-server/config/`:
 | `tabkeeper-user-service.yaml` | User | database/JPA/Flyway, gRPC port, RabbitMQ, Eureka instance, token issuance, machine secret hashes |
 | `tabkeeper-group-service.yaml` | Group | database/JPA/Flyway, gRPC port, RabbitMQ, Eureka instance, JWT verification |
 | `tabkeeper-expense-service.yaml` | Expense | as Group, plus machine client and gRPC discovery interval |
-| `tabkeeper-notification-service.yaml` | Notification | RabbitMQ, mail, sender address, machine client, gRPC discovery interval |
+| `tabkeeper-notification-service.yaml` | Notification | RabbitMQ, mail, sender address, machine client, gRPC discovery interval, [lookup caches](caching.md) |
 
 A file name must match the client's `spring.application.name`.
 

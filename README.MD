@@ -48,6 +48,8 @@ The files are in `infra/config-server/config/`; restart a service to apply a cha
 Launches outside Compose need a local Config Server and `CONFIG_SERVER_URL`.
 See [the configuration guide](docs/configuration.md).
 
+Notification Service briefly caches user and group lookups; see [caching](docs/caching.md).
+
 ## Authentication
 
 See [the full authentication guide](docs/authentication.md) for all flows, class responsibilities,
