@@ -7,7 +7,7 @@ Keep the current REST-to-gRPC gateway; no gateway-framework migration.
 - [x] **#8 Authentication and Authorization — For Volunteers:** implemented and deployed user JWT authentication, rotating refresh sessions/logout, machine-token authentication/renewal, incoming gRPC enforcement, and resource/actor authorization. See [authentication.md](authentication.md).
 - [x] **#7 Centralized Configuration — For Volunteers:** implemented and deployed Spring Cloud Config Server for the gateway and four services, with secrets kept out of the served files. Verified that a central log-level change applies on service restart, without a rebuild; there is no live refresh. See [configuration.md](configuration.md).
 - [x] **Traceability — supports #10 and #14:** a shared trace ID now correlates requests, events, and service logs across REST, gRPC, and RabbitMQ, including notification processing. See [tracing.md](tracing.md).
-- [ ] **Caching — optional within Required #2:** choose suitable lookup/calculation caches, define expiry/invalidation, and test freshness; avoid stale authorization decisions or financial results.
+- [x] **Caching — optional within Required #2:** implemented and deployed short-lived Caffeine caches for Notification Service user/group lookups; authorization and financial results are not cached. Jaeger showed lookups in one workflow run falling from 10 to 3. See [caching.md](caching.md).
 - [ ] **#14 Monitoring and Logging — For Volunteers:** build on existing logs/Dozzle with useful service metrics and dashboards; verify that logs are correlated and exclude secrets.
 - [x] **#10 Distributed Tracing — For Volunteers:** implemented and deployed Micrometer Tracing with OpenTelemetry and Jaeger; verified end-to-end traces from the Bruno workflow. See [tracing.md](tracing.md).
 - [ ] **#17 Security Best Practices — For Volunteers (last planned extra):** add TLS for the public API and internal token-bearing connections; decide certificate provisioning and trust configuration before implementation. mTLS is not yet agreed.
@@ -61,6 +61,7 @@ The selected development work above remains the agreed implementation plan.
 - **Live configuration refresh:** apply supported changes without restarting services.
 - **Trace persistence:** keep Jaeger traces across restarts with a storage backend and a volume.
 - **Standardized service clients:** share the gRPC discovery/channel setup, then provide reusable client modules that expose one complete record per response, from which callers take what they need. Not planned before submission.
+- **Cache improvements:** event-based invalidation, visible hit/miss statistics, and verification of expiry.
 - **#13 Microservices Testing:** broaden financial edge-case, concurrency, and end-to-end failure coverage.
 - **#12 Load Balancing:** replace first-instance gRPC selection with replica-aware balancing.
 - **#9 Resilience and Fault Tolerance:** build on existing deadlines and token-cache fallback with circuit breaking and dependency-outage scenarios, without automatically retrying financial writes.
