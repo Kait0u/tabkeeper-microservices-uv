@@ -15,6 +15,12 @@ spring:
           starttls:
             enable: false
 
+  cache:
+    type: caffeine
+    cache-names: user-contacts,group-contacts
+    caffeine:
+      spec: maximumSize=500,expireAfterWrite=60s,recordStats
+
 tabkeeper:
   notification-service:
     email:

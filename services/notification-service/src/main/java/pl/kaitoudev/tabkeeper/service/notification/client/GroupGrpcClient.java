@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Component;
 import pl.kaitoudev.tabkeeper.proto.group.v1.GetGroupRequest;
 import pl.kaitoudev.tabkeeper.proto.group.v1.GroupInfo;
@@ -13,6 +14,7 @@ import pl.kaitoudev.tabkeeper.proto.group.v1.GroupServiceGrpc;
 import pl.kaitoudev.tabkeeper.service.notification.client.exception.GroupServiceRequestException;
 import pl.kaitoudev.tabkeeper.service.notification.client.exception.GroupServiceUnavailableException;
 import pl.kaitoudev.tabkeeper.service.notification.client.model.GroupContactDetails;
+import pl.kaitoudev.tabkeeper.service.notification.config.cache.CacheNames;
 import pl.kaitoudev.tabkeeper.service.notification.domain.exception.NonexistentGroupException;
 import pl.kaitoudev.tabkeeper.shared.grpc.availability.GrpcStubHolder;
 import pl.kaitoudev.tabkeeper.shared.security.client.ServiceTokenClient;
@@ -34,6 +36,7 @@ public class GroupGrpcClient implements GroupDirectory {
    * so callers never depend on Group Service's gRPC error representation.
    */
   @Override
+  @Cacheable(CacheNames.GROUP_CONTACTS)
   public GroupContactDetails getGroup(UUID groupId) {
     GetGroupRequest request = GetGroupRequest.newBuilder().setGroupId(groupId.toString()).build();
     GroupInfo response;

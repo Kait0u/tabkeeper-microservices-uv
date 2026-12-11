@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Component;
 import pl.kaitoudev.tabkeeper.proto.user.v1.GetUserRequest;
 import pl.kaitoudev.tabkeeper.proto.user.v1.UserInfo;
@@ -13,6 +14,7 @@ import pl.kaitoudev.tabkeeper.proto.user.v1.UserServiceGrpc;
 import pl.kaitoudev.tabkeeper.service.notification.client.exception.UserServiceRequestException;
 import pl.kaitoudev.tabkeeper.service.notification.client.exception.UserServiceUnavailableException;
 import pl.kaitoudev.tabkeeper.service.notification.client.model.UserContactDetails;
+import pl.kaitoudev.tabkeeper.service.notification.config.cache.CacheNames;
 import pl.kaitoudev.tabkeeper.service.notification.domain.exception.NonexistentUserException;
 import pl.kaitoudev.tabkeeper.shared.grpc.availability.GrpcStubHolder;
 import pl.kaitoudev.tabkeeper.shared.security.client.ServiceTokenClient;
@@ -34,6 +36,7 @@ public class UserGrpcClient implements UserDirectory {
    * so callers never depend on User Service's gRPC error representation.
    */
   @Override
+  @Cacheable(CacheNames.USER_CONTACTS)
   public UserContactDetails getUser(UUID userId) {
     GetUserRequest request = GetUserRequest.newBuilder().setUserId(userId.toString()).build();
     UserInfo response;
