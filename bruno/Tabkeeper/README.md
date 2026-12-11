@@ -10,7 +10,9 @@ Open `opencollection.yml` in Bruno. Both transports include a self-contained, nu
   [the authentication guide](../../docs/authentication.md#8-configuration-and-provisioning).
   Expense operations need Expense Service's machine credential for membership lookups;
   notifications need Notification Service's credential for recipient/group lookups.
-- REST uses `http://localhost:8080`. gRPC uses the `urlUserService`, `urlGroupService`,
+- REST uses `https://localhost:8443`. Run `docker/tls/generate-certs.sh` once, then in Bruno's
+  Preferences → Certificates enable verification and set the custom CA certificate to
+  `docker/tls/certs/ca.crt` (see [HTTPS](../../docs/https.md)). gRPC uses the `urlUserService`, `urlGroupService`,
   and `urlExpenseService` folder variables, defaulting to localhost ports 9090–9092.
 
 ## Full workflows
