@@ -35,6 +35,7 @@ include(
 
     // Shared
     "shared:security",
+    "shared:utils",
     "shared:grpc-utils",
     "shared:notification-commons"
 )
