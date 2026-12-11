@@ -1,6 +1,6 @@
 # Tabkeeper authenticated gateway workflow
 
-Run all requests in numbered order with the gateway available at localhost:8080 and
+Run all requests in numbered order with the gateway available at localhost:8443 and
 its user, group, and expense services running. Every run creates fresh users and a
 fresh group, so no existing data is required.
 
