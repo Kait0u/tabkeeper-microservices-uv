@@ -39,6 +39,7 @@ docker compose up --build
 The REST gateway is at `http://localhost:8080`, Eureka at `http://localhost:8761`,
 Mailpit at `http://localhost:8025`, and RabbitMQ management at `http://localhost:15672`.
 User, Group, and Expense gRPC endpoints are on localhost ports 9090, 9091, and 9092.
+Services find each other through Eureka; see [service discovery](docs/discovery.md).
 Jaeger traces are at `http://localhost:16686`; see [the tracing guide](docs/tracing.md).
 
 ## Configuration
