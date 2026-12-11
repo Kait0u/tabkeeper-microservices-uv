@@ -14,6 +14,7 @@ import pl.kaitoudev.tabkeeper.service.notification.email.NotificationTitles;
 import pl.kaitoudev.tabkeeper.service.notification.email.renderer.GroupTemplateRenderer;
 import pl.kaitoudev.tabkeeper.service.notification.service.NotificationContactResolver;
 import pl.kaitoudev.tabkeeper.service.notification.service.NotificationService;
+import pl.kaitoudev.tabkeeper.utils.logging.LogPlaceholders;
 
 /** Handles group-invitation events and notifies both concerned parties. */
 @Slf4j
@@ -44,7 +45,9 @@ public class GroupNotificationListener extends AbstractNotificationListener {
     String invitedUserHtml =
         groupTemplateRenderer.renderGroupInvitationCreatedEmail(event, inviter.displayName());
     log.info(
-        "Sending invitation email to user {} - {}...", invitedUser.userId(), invitedUser.email());
+        "Sending invitation email to user {} - {}...",
+        invitedUser.userId(),
+        LogPlaceholders.EMAIL);
     notificationService.sendNotification(
         invitedUser.email(), NotificationTitles.INVITATION_CREATED, invitedUserHtml);
 
@@ -52,7 +55,9 @@ public class GroupNotificationListener extends AbstractNotificationListener {
         groupTemplateRenderer.renderGroupInvitationCreatedForInviterEmail(
             event, invitedUser.displayName());
     log.info(
-        "Sending invitation confirmation to user {} - {}...", inviter.userId(), inviter.email());
+        "Sending invitation confirmation to user {} - {}...",
+        inviter.userId(),
+        LogPlaceholders.EMAIL);
     notificationService.sendNotification(
         inviter.email(), NotificationTitles.INVITATION_CREATED, inviterHtml);
 
@@ -71,7 +76,10 @@ public class GroupNotificationListener extends AbstractNotificationListener {
 
     String inviterHtml =
         groupTemplateRenderer.renderGroupInvitationAcceptedEmail(event, invitedUser.displayName());
-    log.info("Sending acceptance email to inviter {} - {}...", inviter.userId(), inviter.email());
+    log.info(
+        "Sending acceptance email to inviter {} - {}...",
+        inviter.userId(),
+        LogPlaceholders.EMAIL);
     notificationService.sendNotification(
         inviter.email(), NotificationTitles.INVITATION_ACCEPTED, inviterHtml);
 
@@ -79,7 +87,7 @@ public class GroupNotificationListener extends AbstractNotificationListener {
     log.info(
         "Sending welcome email to new member {} - {}...",
         invitedUser.userId(),
-        invitedUser.email());
+        LogPlaceholders.EMAIL);
     notificationService.sendNotification(
         invitedUser.email(), NotificationTitles.INVITATION_ACCEPTED, memberHtml);
 

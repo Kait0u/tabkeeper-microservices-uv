@@ -11,6 +11,7 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import pl.kaitoudev.tabkeeper.service.notification.exception.NotificationDeliveryException;
 import pl.kaitoudev.tabkeeper.service.notification.service.NotificationService;
+import pl.kaitoudev.tabkeeper.utils.logging.LogPlaceholders;
 
 @Slf4j
 @Service
@@ -31,13 +32,13 @@ public class EmailNotificationService implements NotificationService {
       helper.setSubject(subject);
       helper.setText(htmlBody, true);
 
-      log.info("Sending email to {}...", recipient);
+      log.info("Sending email to {}...", LogPlaceholders.EMAIL);
       mailSender.send(message);
-      log.info("Successfully sent email notification to {}", recipient);
+      log.info("Successfully sent email notification to {}", LogPlaceholders.EMAIL);
     } catch (MessagingException | MailException e) {
-      log.error("Error sending email notification to {}", recipient, e);
+      log.error("Error sending email notification to {}", LogPlaceholders.EMAIL, e);
       throw new NotificationDeliveryException(
-          "Error sending email notification to %s".formatted(recipient), e);
+          "Error sending email notification to %s".formatted(LogPlaceholders.EMAIL), e);
     }
   }
 }

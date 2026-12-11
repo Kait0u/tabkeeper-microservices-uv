@@ -10,6 +10,7 @@ dependencies {
     implementation(libs.spring.boot.grpc.server)
     implementation(project(":shared:grpc-utils"))
     implementation(project(":shared:security"))
+    implementation(project(":shared:utils"))
 
     // Database
     implementation(libs.spring.data.jpa)

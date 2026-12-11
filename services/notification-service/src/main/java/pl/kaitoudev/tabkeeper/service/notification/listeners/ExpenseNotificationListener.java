@@ -17,6 +17,7 @@ import pl.kaitoudev.tabkeeper.service.notification.email.NotificationTitles;
 import pl.kaitoudev.tabkeeper.service.notification.email.renderer.ExpenseTemplateRenderer;
 import pl.kaitoudev.tabkeeper.service.notification.service.NotificationContactResolver;
 import pl.kaitoudev.tabkeeper.service.notification.service.NotificationService;
+import pl.kaitoudev.tabkeeper.utils.logging.LogPlaceholders;
 
 /** Handles financial events with role-specific emails for every concerned party. */
 @Slf4j
@@ -48,7 +49,7 @@ public class ExpenseNotificationListener extends AbstractNotificationListener {
     UserContactDetails payer = contacts.get(event.getPayingUserId());
     String payerHtml =
         expenseTemplateRenderer.renderExpenseCreatedForPayerEmail(event, groupName, contacts);
-    log.info("Sending expense receipt to payer {} - {}...", payer.userId(), payer.email());
+    log.info("Sending expense receipt to payer {} - {}...", payer.userId(), LogPlaceholders.EMAIL);
     notificationService.sendNotification(
         payer.email(), NotificationTitles.EXPENSE_CREATED, payerHtml);
 
@@ -64,7 +65,7 @@ public class ExpenseNotificationListener extends AbstractNotificationListener {
       log.info(
           "Sending allocation email to participant {} - {}...",
           participantContact.userId(),
-          participantContact.email());
+          LogPlaceholders.EMAIL);
       notificationService.sendNotification(
           participantContact.email(), NotificationTitles.EXPENSE_CREATED, participantHtml);
     }
@@ -88,7 +89,9 @@ public class ExpenseNotificationListener extends AbstractNotificationListener {
         expenseTemplateRenderer.renderRepaymentCreatedForRepayerEmail(
             event, groupName, recipient.displayName());
     log.info(
-        "Sending repayment confirmation to repayer {} - {}...", repayer.userId(), repayer.email());
+        "Sending repayment confirmation to repayer {} - {}...",
+        repayer.userId(),
+        LogPlaceholders.EMAIL);
     notificationService.sendNotification(
         repayer.email(), NotificationTitles.REPAYMENT_CREATED, repayerHtml);
 
@@ -98,7 +101,7 @@ public class ExpenseNotificationListener extends AbstractNotificationListener {
     log.info(
         "Sending repayment notification to recipient {} - {}...",
         recipient.userId(),
-        recipient.email());
+        LogPlaceholders.EMAIL);
     notificationService.sendNotification(
         recipient.email(), NotificationTitles.REPAYMENT_CREATED, recipientHtml);
 

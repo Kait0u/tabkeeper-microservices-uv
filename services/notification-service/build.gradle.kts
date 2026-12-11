@@ -9,6 +9,7 @@ dependencies {
     implementation(project(":shared:notification-commons"))
     implementation(project(":shared:grpc-utils"))
     implementation(project(":shared:security"))
+    implementation(project(":shared:utils"))
 
     // RabbitMQ
     implementation(libs.spring.boot.rabbitmq)

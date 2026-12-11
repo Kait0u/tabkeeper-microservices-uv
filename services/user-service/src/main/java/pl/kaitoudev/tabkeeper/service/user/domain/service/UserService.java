@@ -13,6 +13,7 @@ import pl.kaitoudev.tabkeeper.service.user.domain.entity.User;
 import pl.kaitoudev.tabkeeper.service.user.domain.entity.UserCredential;
 import pl.kaitoudev.tabkeeper.service.user.domain.exception.EmailAlreadyTakenException;
 import pl.kaitoudev.tabkeeper.service.user.domain.repository.UserRepository;
+import pl.kaitoudev.tabkeeper.utils.logging.LogPlaceholders;
 
 @Service
 @RequiredArgsConstructor
@@ -38,7 +39,7 @@ public class UserService {
 
   public User createUser(String displayName, String email, String plainPassword) {
     if (checkIfEmailTaken(email)) {
-      log.error("Email {} is already taken", email);
+      log.error("Email {} is already taken", LogPlaceholders.EMAIL);
       throw new EmailAlreadyTakenException(email);
     }
 
@@ -48,7 +49,11 @@ public class UserService {
     user.setCredentials(userCreds);
 
     user = userRepository.save(user);
-    log.info("UserCreated: ID={}, DisplayName={}, Email={}", user.getId(), displayName, email);
+    log.info(
+        "UserCreated: ID={}, DisplayName={}, Email={}",
+        user.getId(),
+        displayName,
+        LogPlaceholders.EMAIL);
 
     publishUserCreatedNotification(user);
 
