@@ -15,7 +15,8 @@ spring:
 
   grpc:
     server:
-      port: 9090
+      # Distinct per service, so a stale address refuses the connection instead of reaching another service.
+      port: 9091
 
   rabbitmq:
     host: ${RABBITMQ_HOST:rabbitmq}
@@ -25,7 +26,9 @@ spring:
 
 eureka:
   instance:
-    prefer-ip-address: true
+    # A name stays correct across restarts; with two networks an IP does not.
+    prefer-ip-address: false
+    hostname: ${EUREKA_HOSTNAME:localhost}
     non-secure-port: ${spring.grpc.server.port}
     metadata-map:
       gRPC_port: ${spring.grpc.server.port}

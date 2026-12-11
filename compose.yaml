@@ -72,10 +72,13 @@ services:
       dev.tabkeeper.logs: "true"
     ports: [ "9090:9090" ]
     networks:
-      - default
-      - confignet
+      default:
+        # Name resolvable only on this network; registered with Eureka.
+        aliases: [ user-service-app ]
+      confignet: {}
     environment:
       EUREKA_URL: http://discovery:8761/eureka/
+      EUREKA_HOSTNAME: user-service-app
       CONFIG_SERVER_URL: http://config-server:8888
       SPRING_DATASOURCE_URL: jdbc:postgresql://db-user-service:5432/user_service
       SPRING_DATASOURCE_USERNAME: us
@@ -123,12 +126,15 @@ services:
     image: tabkeeper-group-service
     labels:
       dev.tabkeeper.logs: "true"
-    ports: [ "9091:9090" ]
+    ports: [ "9091:9091" ]
     networks:
-      - default
-      - confignet
+      default:
+        # Name resolvable only on this network; registered with Eureka.
+        aliases: [ group-service-app ]
+      confignet: {}
     environment:
       EUREKA_URL: http://discovery:8761/eureka/
+      EUREKA_HOSTNAME: group-service-app
       CONFIG_SERVER_URL: http://config-server:8888
       SPRING_DATASOURCE_URL: jdbc:postgresql://db-group-service:5432/group_service
       SPRING_DATASOURCE_USERNAME: gs
@@ -170,12 +176,15 @@ services:
     image: tabkeeper-expense-service
     labels:
       dev.tabkeeper.logs: "true"
-    ports: [ "9092:9090" ]
+    ports: [ "9092:9092" ]
     networks:
-      - default
-      - confignet
+      default:
+        # Name resolvable only on this network; registered with Eureka.
+        aliases: [ expense-service-app ]
+      confignet: {}
     environment:
       EUREKA_URL: http://discovery:8761/eureka/
+      EUREKA_HOSTNAME: expense-service-app
       CONFIG_SERVER_URL: http://config-server:8888
       SPRING_DATASOURCE_URL: jdbc:postgresql://db-expense-service:5432/expense_service
       SPRING_DATASOURCE_USERNAME: es
