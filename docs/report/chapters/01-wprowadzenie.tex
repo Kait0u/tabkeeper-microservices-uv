@@ -1,0 +1,143 @@
+\reportchapter{Wprowadzenie i opis problemu}
+\label{ch:wprowadzenie}
+
+\section{Kontekst i cel projektu}
+
+Niniejszy dokument jest dokumentacją projektu zaliczeniowego z przedmiotu
+„Programowanie aplikacji internetowych opartych o~mikrousługi”. Zadanie polega na
+zaprojektowaniu, zaimplementowaniu i~uruchomieniu aplikacji zbudowanej w~architekturze
+mikrousługowej oraz na wykazaniu, że jej elementy --- samodzielne usługi, komunikacja
+między nimi oraz infrastruktura pomocnicza --- współpracują ze~sobą w~spójny sposób.
+
+Wytyczne do przedmiotu dopuszczają zaproponowanie własnego tematu zamiast przykładowej
+platformy handlu elektronicznego. W~ramach projektu wybrano aplikację o~nazwie
+\textbf{Tabkeeper}, służącą do rozliczania wspólnych wydatków w~grupach osób.
+
+\section{Opis problemu}
+
+Wspólne wyjścia i~wyjazdy są tym przyjemniejsze, im więcej wspólnie się robi: posiłków,
+napojów czy atrakcji. Matematycznie robią się jednak uciążliwe w~chwili rozliczenia.
+Nietrudno stracić rachubę, kto komu i~ile jest winien, a~problem komplikuje się, gdy
+rachunków było kilka i~płaciło za nie kilka różnych osób. Częstym skutkiem jest albo
+wielokrotne, wzajemne przelewanie niewielkich kwot, albo rezygnacja z~dokładnego
+rozliczenia.
+
+Tabkeeper rozwiązuje ten problem. Aplikacja pozwala zapisywać wydatki grupy, a~każdy
+uczestnik widzi w~każdej chwili, komu jest dłużny i~ile oraz kto dłuży jemu i~ile.
+Użytkownicy zakładają grupy, zapraszają do nich innych, rejestrują wydatki wraz z~podziałem
+kosztów między uczestników oraz spłaty długów, a~o~najważniejszych zdarzeniach są
+powiadamiani wiadomością e-mail.
+
+\section{Przykładowy scenariusz}
+\label{sec:scenariusz}
+
+Alice, Bob, Celine i~Don wybrali się razem na wycieczkę samochodową. W~jej trakcie
+poniesiono cztery wydatki, zestawione w~tabeli~\ref{tab:wydatki-przyklad}.
+
+\begin{table}[H]
+  \centering
+  \caption{Wydatki w~przykładowym scenariuszu (kwoty w~USD).}
+  \label{tab:wydatki-przyklad}
+  \small
+  \begin{tabularx}{\textwidth}{@{}llrX@{}}
+    \toprule
+    Płacił & Za co & Kwota & Podział kosztów \\
+    \midrule
+    Bob    & paliwo     & 60 & równo: po 15 dla każdego uczestnika \\
+    Alice  & jedzenie   & 50 & Alice 10, Bob 15, Celine 15, Don 10 \\
+    Celine & fotobudka  & 10 & równo między Celine i~Dona: po 5 \\
+    Don    & lody       &  8 & równo dla wszystkich: po 2 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Naiwne rozliczenie polegałoby na wzajemnym zwrocie każdej z~tych kwot. Można je jednak
+znacznie uprościć, ponieważ niektóre osoby są sobie nawzajem dłużne.
+Tabela~\ref{tab:kompensacja-przyklad} zestawia zobowiązania każdej pary osób przed
+i~po skompensowaniu.
+
+\begin{table}[H]
+  \centering
+  \caption{Zobowiązania między parami osób przed i~po kompensacji (kwoty w~USD).}
+  \label{tab:kompensacja-przyklad}
+  \small
+  \begin{tabularx}{\textwidth}{@{}lrrX@{}}
+    \toprule
+    Para osób & Dług w~jedną stronę & Dług w~drugą stronę & Wynik po kompensacji \\
+    \midrule
+    Alice -- Bob    & Alice $\rightarrow$ Bob: 15    & Bob $\rightarrow$ Alice: 15     & brak długu \\
+    Alice -- Celine & ---                             & Celine $\rightarrow$ Alice: 15  & Celine $\rightarrow$ Alice: 15 \\
+    Alice -- Don    & Alice $\rightarrow$ Don: 2      & Don $\rightarrow$ Alice: 10     & Don $\rightarrow$ Alice: 8 \\
+    Bob -- Celine   & ---                             & Celine $\rightarrow$ Bob: 15    & Celine $\rightarrow$ Bob: 15 \\
+    Bob -- Don      & Bob $\rightarrow$ Don: 2        & Don $\rightarrow$ Bob: 15       & Don $\rightarrow$ Bob: 13 \\
+    Celine -- Don   & Celine $\rightarrow$ Don: 2     & Don $\rightarrow$ Celine: 5     & Don $\rightarrow$ Celine: 3 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Zapis „Alice $\rightarrow$ Bob: 15” oznacza, że Alice jest winna Bobowi 15 USD. W~efekcie
+z~dziesięciu pierwotnych zobowiązań pozostaje pięć, a~suma długów Dona wynosi 24 USD, co
+zgadza się z~bilansem jego udziałów (32 USD) pomniejszonym o~to, co sam zapłacił (8 USD).
+
+\section{Przyjęte zasady rozliczania}
+\label{sec:zasady}
+
+Dla uproszczenia przyjęto następujące zasady, które są konsekwentnie stosowane
+w~implementacji (szczegóły algorytmów opisano w~rozdziale~\ref{ch:mikrouslugi}):
+
+\begin{itemize}
+  \item \textbf{Kompensacja zobowiązań wzajemnych.} Rejestrując wydatek, system najpierw
+    pomniejsza istniejące zobowiązanie w~przeciwnym kierunku i~dopiero nadwyżka tworzy
+    nowy dług. W~ten sposób dwie osoby nigdy nie są jednocześnie swoimi dłużnikami.
+  \item \textbf{Rozliczanie metodą FIFO.} Każda zarejestrowana spłata zalicza się na
+    poczet długów od najstarszego do najnowszego.
+  \item \textbf{Salda w~obrębie grupy.} Każda grupa jest rozliczana niezależnie. Użytkownik
+    widzi swoje zobowiązania i~należności osobno dla każdej grupy, do której należy,
+    a~obliczenia uwzględniają kolejność FIFO.
+  \item \textbf{Dokładne kwoty.} Wartości pieniężne są liczbami dziesiętnymi o~stałej
+    precyzji, a~nie liczbami zmiennoprzecinkowymi, a~każda grupa rozlicza się w~jednej
+    walucie ustalonej przy jej utworzeniu.
+\end{itemize}
+
+\section{Zakres funkcjonalny}
+
+Zaimplementowana aplikacja obejmuje:
+
+\begin{itemize}
+  \item rejestrację użytkowników, logowanie oraz uwierzytelnianie oparte na tokenach JWT;
+  \item zakładanie grup i~zapraszanie do nich użytkowników; zaproszenie może przyjąć
+    wyłącznie zaproszona osoba;
+  \item rejestrowanie wydatków wraz z~podziałem kosztów między uczestników grupy;
+  \item rejestrowanie spłat długów;
+  \item prezentację sald oraz historii wydatków i~spłat użytkownika w~grupie;
+  \item powiadomienia e-mail o~założeniu konta, zaproszeniu do grupy, przyjęciu
+    zaproszenia, nowym wydatku i~dokonanej spłacie.
+\end{itemize}
+
+\section{Założenia projektowe}
+
+Aplikację zrealizowano jako zbiór niezależnych usług: cztery mikrousługi o~jasno
+rozdzielonej odpowiedzialności (użytkownicy, grupy, wydatki, powiadomienia) oraz bramę,
+która stanowi jedyny publiczny punkt wejścia. Usługi odpytują się nawzajem
+synchronicznie (gRPC) tam, gdzie potrzebują natychmiastowej odpowiedzi, a~informują się
+o~zdarzeniach asynchronicznie (RabbitMQ) tam, gdzie nadawca nie musi czekać na odbiorcę.
+Każda usługa przechowująca dane ma własną bazę PostgreSQL. Całość uruchamia się
+w~kontenerach Docker przy użyciu Docker Compose. Architekturę opisano w~rozdziale
+\ref{ch:architektura}.
+
+\section{Układ dokumentu}
+
+Dokument ma następującą strukturę:
+
+\begin{itemize}
+  \item rozdział~\ref{ch:architektura} przedstawia architekturę systemu, jego
+    infrastrukturę i~typowe przepływy żądań;
+  \item rozdział~\ref{ch:mikrouslugi} opisuje każdą z~czterech mikrousług: model danych,
+    odpowiedzialność, interfejs oraz kluczowe algorytmy, w~tym obliczanie sald;
+  \item rozdział~\ref{ch:brama} opisuje bramę API i~publiczny interfejs REST;
+  \item rozdział~\ref{ch:uzytkowanie} wyjaśnia, jak uruchomić i~przetestować aplikację;
+  \item rozdział~\ref{ch:dobrowolne} omawia zrealizowane elementy dobrowolne;
+  \item rozdział~\ref{ch:rozwoj} wskazuje kierunki dalszego rozwoju;
+  \item rozdział~\ref{ch:wymagania} zestawia realizację wymagań przedmiotu;
+  \item dodatek~\ref{ch:technologie} zawiera indeks użytych technologii.
+\end{itemize}
