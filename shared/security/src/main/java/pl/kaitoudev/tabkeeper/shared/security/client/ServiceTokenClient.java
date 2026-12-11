@@ -17,13 +17,17 @@ import pl.kaitoudev.tabkeeper.proto.auth.v1.ServiceTokenResponse;
 import pl.kaitoudev.tabkeeper.shared.security.exception.ServiceAuthenticationException;
 import pl.kaitoudev.tabkeeper.shared.security.grpc.BearerTokenCallCredentials;
 
-/** Obtains and caches short-lived machine tokens without retaining a second business RPC channel. */
+/**
+ * Obtains and caches short-lived machine tokens without retaining a second business RPC channel.
+ */
 @Slf4j
 public final class ServiceTokenClient {
   /** Eureka identity of the token issuer. */
   private static final String AUTH_SERVICE_ID = "tabkeeper-user-service";
+
   /** Existing discovery metadata identifying gRPC ports. */
   private static final String GRPC_PORT_METADATA = "gRPC_port";
+
   /** Deadline for obtaining credentials, independent of downstream business RPC deadlines. */
   private static final Duration AUTH_TIMEOUT = Duration.ofSeconds(3);
 
@@ -41,7 +45,9 @@ public final class ServiceTokenClient {
     this.clock = clock;
   }
 
-  /** Serializes renewal and returns credentials for one call, never retrying the business operation. */
+  /**
+   * Serializes renewal and returns credentials for one call, never retrying the business operation.
+   */
   public synchronized BearerTokenCallCredentials credentials() {
     Instant now = clock.instant();
 
@@ -53,7 +59,8 @@ public final class ServiceTokenClient {
       renew();
     } catch (StatusRuntimeException exception) {
       Status.Code code = exception.getStatus().getCode();
-      boolean transientFailure = code == Status.Code.UNAVAILABLE || code == Status.Code.DEADLINE_EXCEEDED;
+      boolean transientFailure =
+          code == Status.Code.UNAVAILABLE || code == Status.Code.DEADLINE_EXCEEDED;
 
       if (!transientFailure || accessToken == null || !clock.instant().isBefore(expiresAt)) {
         throw new ServiceAuthenticationException();
@@ -86,19 +93,27 @@ public final class ServiceTokenClient {
 
     ManagedChannel channel;
     try {
-      channel = ManagedChannelBuilder.forAddress(issuer.getHost(), Integer.parseInt(port))
-          .usePlaintext().build();
+      channel =
+          ManagedChannelBuilder.forAddress(issuer.getHost(), Integer.parseInt(port))
+              .usePlaintext()
+              .build();
     } catch (IllegalArgumentException exception) {
       throw new ServiceAuthenticationException();
     }
 
     try {
-      ServiceCredentialsRequest request = ServiceCredentialsRequest.newBuilder()
-          .setClientId(properties.id()).setClientSecret(properties.secret()).build();
-      ServiceTokenResponse response = AuthServiceGrpc.newBlockingStub(channel)
-          .withDeadlineAfter(AUTH_TIMEOUT).authenticateService(request);
-      Instant expiry = Instant.ofEpochSecond(
-          response.getExpiresAt().getSeconds(), response.getExpiresAt().getNanos());
+      ServiceCredentialsRequest request =
+          ServiceCredentialsRequest.newBuilder()
+              .setClientId(properties.id())
+              .setClientSecret(properties.secret())
+              .build();
+      ServiceTokenResponse response =
+          AuthServiceGrpc.newBlockingStub(channel)
+              .withDeadlineAfter(AUTH_TIMEOUT)
+              .authenticateService(request);
+      Instant expiry =
+          Instant.ofEpochSecond(
+              response.getExpiresAt().getSeconds(), response.getExpiresAt().getNanos());
 
       if (response.getAccessToken().isBlank() || !clock.instant().isBefore(expiry)) {
         throw new ServiceAuthenticationException();
@@ -107,8 +122,10 @@ public final class ServiceTokenClient {
       accessToken = response.getAccessToken();
       expiresAt = expiry;
 
-      log.info("Obtained new service access token: clientId={}, expiresAt={}",
-          properties.id(), expiresAt);
+      log.info(
+          "Obtained new service access token: clientId={}, expiresAt={}",
+          properties.id(),
+          expiresAt);
     } finally {
       channel.shutdownNow();
     }

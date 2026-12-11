@@ -11,10 +11,13 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param clientSecretHashes service ID to SHA-256 hexadecimal credential digest
  */
 @ConfigurationProperties("auth.service")
-public record ServiceAuthProperties(Duration tokenLifetime, Map<String, String> clientSecretHashes) {
+public record ServiceAuthProperties(
+    Duration tokenLifetime, Map<String, String> clientSecretHashes) {
   /** Validates configured digests; a blank digest disables that machine login. */
   public ServiceAuthProperties {
-    if (tokenLifetime == null || tokenLifetime.isNegative() || tokenLifetime.isZero()
+    if (tokenLifetime == null
+        || tokenLifetime.isNegative()
+        || tokenLifetime.isZero()
         || tokenLifetime.getNano() != 0) {
       throw new IllegalArgumentException("Service token lifetime must be positive whole seconds.");
     }

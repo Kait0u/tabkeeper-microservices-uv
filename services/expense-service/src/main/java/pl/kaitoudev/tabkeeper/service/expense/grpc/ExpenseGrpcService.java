@@ -43,10 +43,10 @@ import pl.kaitoudev.tabkeeper.service.expense.domain.model.DirectedDebt;
 import pl.kaitoudev.tabkeeper.service.expense.domain.model.GroupBalanceResult;
 import pl.kaitoudev.tabkeeper.service.expense.domain.model.RepaymentDetails;
 import pl.kaitoudev.tabkeeper.service.expense.domain.model.UserExpenseHistory;
-import pl.kaitoudev.tabkeeper.service.expense.domain.service.ExpenseService;
 import pl.kaitoudev.tabkeeper.service.expense.domain.service.ExpenseAuthorizationService;
-import pl.kaitoudev.tabkeeper.shared.security.grpc.GrpcAuthenticationContext;
+import pl.kaitoudev.tabkeeper.service.expense.domain.service.ExpenseService;
 import pl.kaitoudev.tabkeeper.shared.grpc.GrpcMappingUtils;
+import pl.kaitoudev.tabkeeper.shared.security.grpc.GrpcAuthenticationContext;
 
 @Slf4j
 @GrpcService

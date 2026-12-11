@@ -45,9 +45,7 @@ public class GroupNotificationListener extends AbstractNotificationListener {
     String invitedUserHtml =
         groupTemplateRenderer.renderGroupInvitationCreatedEmail(event, inviter.displayName());
     log.info(
-        "Sending invitation email to user {} - {}...",
-        invitedUser.userId(),
-        LogPlaceholders.EMAIL);
+        "Sending invitation email to user {} - {}...", invitedUser.userId(), LogPlaceholders.EMAIL);
     notificationService.sendNotification(
         invitedUser.email(), NotificationTitles.INVITATION_CREATED, invitedUserHtml);
 
@@ -77,9 +75,7 @@ public class GroupNotificationListener extends AbstractNotificationListener {
     String inviterHtml =
         groupTemplateRenderer.renderGroupInvitationAcceptedEmail(event, invitedUser.displayName());
     log.info(
-        "Sending acceptance email to inviter {} - {}...",
-        inviter.userId(),
-        LogPlaceholders.EMAIL);
+        "Sending acceptance email to inviter {} - {}...", inviter.userId(), LogPlaceholders.EMAIL);
     notificationService.sendNotification(
         inviter.email(), NotificationTitles.INVITATION_ACCEPTED, inviterHtml);
 

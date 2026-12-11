@@ -13,7 +13,9 @@ import pl.kaitoudev.tabkeeper.shared.security.grpc.GrpcPublicMethods;
 import pl.kaitoudev.tabkeeper.shared.security.grpc.GrpcServiceAccessPolicy;
 import pl.kaitoudev.tabkeeper.shared.security.grpc.JwtServerInterceptor;
 
-/** Secures incoming financial RPCs and authenticates outbound group snapshots as Expense Service. */
+/**
+ * Secures incoming financial RPCs and authenticates outbound group snapshots as Expense Service.
+ */
 @Configuration(proxyBeanMethods = false)
 @Import({JwtVerificationConfig.class, ServiceTokenClientConfig.class})
 public class GrpcAuthenticationConfig {

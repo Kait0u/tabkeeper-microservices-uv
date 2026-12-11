@@ -6,12 +6,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import pl.kaitoudev.tabkeeper.gateway.client.security.GrpcTokenRelay;
 import pl.kaitoudev.tabkeeper.gateway.domain.user.UserDetails;
-import pl.kaitoudev.tabkeeper.proto.user.v1.FindUserByEmailRequest;
-import pl.kaitoudev.tabkeeper.proto.user.v1.UserLookupInfo;
 import pl.kaitoudev.tabkeeper.gateway.domain.user.UserLookupDetails;
 import pl.kaitoudev.tabkeeper.proto.user.v1.CreateUserRequest;
+import pl.kaitoudev.tabkeeper.proto.user.v1.FindUserByEmailRequest;
 import pl.kaitoudev.tabkeeper.proto.user.v1.GetUserRequest;
 import pl.kaitoudev.tabkeeper.proto.user.v1.UserInfo;
+import pl.kaitoudev.tabkeeper.proto.user.v1.UserLookupInfo;
 import pl.kaitoudev.tabkeeper.proto.user.v1.UserServiceGrpc;
 import pl.kaitoudev.tabkeeper.shared.grpc.GrpcMappingUtils;
 import pl.kaitoudev.tabkeeper.shared.grpc.availability.GrpcStubHolder;
@@ -27,8 +27,11 @@ public class UserGrpcClient {
   public UserLookupDetails findUserByEmail(String email) {
     FindUserByEmailRequest request = FindUserByEmailRequest.newBuilder().setEmail(email).build();
 
-    UserLookupInfo response = tokenRelay.authenticated(holder.getStub())
-        .withDeadlineAfter(Duration.ofSeconds(3)).findUserByEmail(request);
+    UserLookupInfo response =
+        tokenRelay
+            .authenticated(holder.getStub())
+            .withDeadlineAfter(Duration.ofSeconds(3))
+            .findUserByEmail(request);
 
     return new UserLookupDetails(UUID.fromString(response.getUserId()), response.getDisplayName());
   }
@@ -37,7 +40,8 @@ public class UserGrpcClient {
     GetUserRequest request = GetUserRequest.newBuilder().setUserId(userId).build();
 
     UserInfo response =
-        tokenRelay.authenticated(holder.getStub())
+        tokenRelay
+            .authenticated(holder.getStub())
             .withDeadlineAfter(Duration.ofSeconds(3))
             .getUser(request);
 

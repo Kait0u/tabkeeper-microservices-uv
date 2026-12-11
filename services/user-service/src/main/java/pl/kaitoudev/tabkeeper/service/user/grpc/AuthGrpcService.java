@@ -12,9 +12,9 @@ import pl.kaitoudev.tabkeeper.proto.auth.v1.RefreshTokenRequest;
 import pl.kaitoudev.tabkeeper.proto.auth.v1.ServiceCredentialsRequest;
 import pl.kaitoudev.tabkeeper.proto.auth.v1.ServiceTokenResponse;
 import pl.kaitoudev.tabkeeper.service.user.domain.model.AuthTokens;
+import pl.kaitoudev.tabkeeper.service.user.domain.model.ServiceAccessToken;
 import pl.kaitoudev.tabkeeper.service.user.domain.service.AuthService;
 import pl.kaitoudev.tabkeeper.service.user.domain.service.ServiceAuthService;
-import pl.kaitoudev.tabkeeper.service.user.domain.model.ServiceAccessToken;
 import pl.kaitoudev.tabkeeper.shared.grpc.GrpcMappingUtils;
 
 /**
@@ -36,9 +36,12 @@ public class AuthGrpcService extends AuthServiceGrpc.AuthServiceImplBase {
     ServiceAccessToken token =
         serviceAuthService.authenticate(request.getClientId(), request.getClientSecret());
 
-    ServiceTokenResponse response = ServiceTokenResponse.newBuilder()
-        .setAccessToken(token.accessToken()).setTokenType(TOKEN_TYPE)
-        .setExpiresAt(GrpcMappingUtils.toProtobufTimestamp(token.expiresAt())).build();
+    ServiceTokenResponse response =
+        ServiceTokenResponse.newBuilder()
+            .setAccessToken(token.accessToken())
+            .setTokenType(TOKEN_TYPE)
+            .setExpiresAt(GrpcMappingUtils.toProtobufTimestamp(token.expiresAt()))
+            .build();
 
     observer.onNext(response);
     observer.onCompleted();

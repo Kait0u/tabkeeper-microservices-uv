@@ -24,8 +24,7 @@ public class AuthGrpcClient {
 
   /** Exchanges credentials for a new session without logging passwords or issued tokens. */
   public AuthTokenDetails login(String email, String password) {
-    LoginRequest request =
-        LoginRequest.newBuilder().setEmail(email).setPassword(password).build();
+    LoginRequest request = LoginRequest.newBuilder().setEmail(email).setPassword(password).build();
 
     AuthTokenResponse response = authStub().login(request);
 
@@ -44,8 +43,7 @@ public class AuthGrpcClient {
 
   /** Revokes the session identified by the supplied refresh credential. */
   public void logout(String refreshToken) {
-    LogoutRequest request =
-        LogoutRequest.newBuilder().setRefreshToken(refreshToken).build();
+    LogoutRequest request = LogoutRequest.newBuilder().setRefreshToken(refreshToken).build();
 
     authStub().logout(request);
   }

@@ -19,6 +19,7 @@ public class GlobalGrpcExceptionHandler {
   public Status handleInvalidServiceCredentials(InvalidServiceCredentialsException exception) {
     return Status.UNAUTHENTICATED.withDescription(exception.getMessage());
   }
+
   /** Rejects authenticated callers outside their resource scope. */
   @GrpcExceptionHandler(ForbiddenOperationException.class)
   public Status handleForbidden(ForbiddenOperationException exception) {
@@ -30,6 +31,7 @@ public class GlobalGrpcExceptionHandler {
   public Status handleUnauthenticated(UnauthenticatedCallerException exception) {
     return Status.UNAUTHENTICATED.withDescription(exception.getMessage());
   }
+
   /** Rejects invalid logins with a generic authentication error. */
   @GrpcExceptionHandler(InvalidCredentialsException.class)
   public Status handleInvalidCredentials(InvalidCredentialsException exception) {

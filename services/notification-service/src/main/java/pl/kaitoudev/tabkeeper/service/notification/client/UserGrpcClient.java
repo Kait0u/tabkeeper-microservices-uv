@@ -41,8 +41,12 @@ public class UserGrpcClient implements UserDirectory {
     GetUserRequest request = GetUserRequest.newBuilder().setUserId(userId.toString()).build();
     UserInfo response;
     try {
-      response = holder.getStub().withCallCredentials(serviceTokenClient.credentials())
-          .withDeadlineAfter(READ_TIMEOUT).getUser(request);
+      response =
+          holder
+              .getStub()
+              .withCallCredentials(serviceTokenClient.credentials())
+              .withDeadlineAfter(READ_TIMEOUT)
+              .getUser(request);
     } catch (StatusRuntimeException ex) {
       throw translateFailure(userId, ex);
     }

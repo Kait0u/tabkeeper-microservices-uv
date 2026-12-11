@@ -39,11 +39,11 @@ import pl.kaitoudev.tabkeeper.service.group.domain.exception.NonexistentInvitati
 import pl.kaitoudev.tabkeeper.service.group.domain.mapper.GroupInfoMapper;
 import pl.kaitoudev.tabkeeper.service.group.domain.mapper.GroupMemberMapper;
 import pl.kaitoudev.tabkeeper.service.group.domain.mapper.InvitationStatusMapper;
+import pl.kaitoudev.tabkeeper.service.group.domain.service.GroupAuthorizationService;
 import pl.kaitoudev.tabkeeper.service.group.domain.service.GroupInvitationService;
 import pl.kaitoudev.tabkeeper.service.group.domain.service.GroupService;
-import pl.kaitoudev.tabkeeper.service.group.domain.service.GroupAuthorizationService;
-import pl.kaitoudev.tabkeeper.shared.security.grpc.GrpcAuthenticationContext;
 import pl.kaitoudev.tabkeeper.shared.grpc.GrpcMappingUtils;
+import pl.kaitoudev.tabkeeper.shared.security.grpc.GrpcAuthenticationContext;
 
 @Slf4j
 @GrpcService
@@ -271,8 +271,8 @@ public class GroupGrpcService extends GroupServiceGrpc.GroupServiceImplBase {
 
     GroupInvitation groupInvitation;
     try {
-      GroupInvitation invitation = groupInvitationService.getGroupInvitation(
-          UUID.fromString(request.getInvitationId()));
+      GroupInvitation invitation =
+          groupInvitationService.getGroupInvitation(UUID.fromString(request.getInvitationId()));
       GrpcAuthenticationContext.requireSameUser(invitation.getInvitedUser());
 
       groupInvitation =

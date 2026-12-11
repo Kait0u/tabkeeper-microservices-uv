@@ -56,17 +56,16 @@ import pl.kaitoudev.tabkeeper.shared.security.JwtProperties;
 import pl.kaitoudev.tabkeeper.shared.security.JwtVerificationConfig;
 
 /**
- * Exercises authentication transactions against PostgreSQL without other microservices or a
- * broker.
+ * Exercises authentication transactions against PostgreSQL without other microservices or a broker.
  */
 @Slf4j
 @Import(JwtVerificationConfig.class)
 @SpringBootTest(
     properties = {
-        "spring.grpc.server.port=0",
-        "eureka.client.enabled=false",
-        "spring.cloud.discovery.enabled=false",
-        "spring.jpa.show-sql=false"
+      "spring.grpc.server.port=0",
+      "eureka.client.enabled=false",
+      "spring.cloud.discovery.enabled=false",
+      "spring.jpa.show-sql=false"
     })
 @Sql(scripts = {"classpath:sql/user/cleanup.sql", "classpath:sql/user/get-user-by-id.sql"})
 @Sql(
@@ -74,47 +73,28 @@ import pl.kaitoudev.tabkeeper.shared.security.JwtVerificationConfig;
     executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD)
 class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
 
-  /**
-   * Account provided by the per-test SQL fixture.
-   */
+  /** Account provided by the per-test SQL fixture. */
   private static final UUID USER_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
 
-  /**
-   * Email belonging to the fixture account.
-   */
+  /** Email belonging to the fixture account. */
   private static final String EMAIL = "test.user@example.com";
 
-  /**
-   * Test-only password; production secrets are never loaded.
-   */
+  /** Test-only password; production secrets are never loaded. */
   private static final String PASSWORD = "road-trip-test-password";
 
-  @Autowired
-  private AuthService authService;
-  @Autowired
-  private UserRepository userRepository;
-  @Autowired
-  private RefreshSessionRepository sessionRepository;
-  @Autowired
-  private RefreshTokenRepository tokenRepository;
-  @Autowired
-  private PasswordEncoder passwordEncoder;
-  @Autowired
-  private AuthProperties properties;
-  @Autowired
-  private JwtProperties jwtProperties;
-  @Autowired
-  private JwtDecoder jwtDecoder;
-  @MockitoBean
-  private Clock clock;
-  @MockitoSpyBean
-  private JwtEncoder jwtEncoder;
-  @LocalGrpcServerPort
-  private int grpcPort;
+  @Autowired private AuthService authService;
+  @Autowired private UserRepository userRepository;
+  @Autowired private RefreshSessionRepository sessionRepository;
+  @Autowired private RefreshTokenRepository tokenRepository;
+  @Autowired private PasswordEncoder passwordEncoder;
+  @Autowired private AuthProperties properties;
+  @Autowired private JwtProperties jwtProperties;
+  @Autowired private JwtDecoder jwtDecoder;
+  @MockitoBean private Clock clock;
+  @MockitoSpyBean private JwtEncoder jwtEncoder;
+  @LocalGrpcServerPort private int grpcPort;
 
-  /**
-   * Adds a real BCrypt credential and fixes auth time without sharing transaction state.
-   */
+  /** Adds a real BCrypt credential and fixes auth time without sharing transaction state. */
   @BeforeEach
   void setUp() {
     when(clock.instant())
@@ -124,9 +104,7 @@ class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
     userRepository.saveAndFlush(user);
   }
 
-  /**
-   * Verifies signature/claims and proves only refresh digests are persisted.
-   */
+  /** Verifies signature/claims and proves only refresh digests are persisted. */
   @Test
   void loginIssuesSignedUserTokenAndStoresOnlyRefreshDigest() {
     log.info("Login issues a signed access token and independent refresh session.");
@@ -155,9 +133,7 @@ class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
     assertThat(jwtProperties.toString()).doesNotContain(jwtProperties.jwtSecret());
   }
 
-  /**
-   * Unknown account, wrong password, and disabled account expose the same domain error.
-   */
+  /** Unknown account, wrong password, and disabled account expose the same domain error. */
   @Test
   void invalidCredentialsNeverCreateSessions() {
     assertThatThrownBy(() -> authService.login(EMAIL, "wrong-password"))
@@ -179,9 +155,7 @@ class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
     assertThat(tokenRepository.count()).isZero();
   }
 
-  /**
-   * Refresh replaces both credentials while preserving the original session expiry.
-   */
+  /** Refresh replaces both credentials while preserving the original session expiry. */
   @Test
   void refreshRotatesTokensWithoutExtendingSession() {
     AuthTokens first = authService.login(EMAIL, PASSWORD);
@@ -214,9 +188,7 @@ class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
     assertThat(authService.refresh(independent.refreshToken()).accessToken()).isNotBlank();
   }
 
-  /**
-   * Session expiry prevents renewal and access tokens never outlive their session.
-   */
+  /** Session expiry prevents renewal and access tokens never outlive their session. */
   @Test
   void expiredSessionsCannotRefreshAndLastAccessTokenIsCappedAtSessionExpiry() {
     AuthTokens first = authService.login(EMAIL, PASSWORD);
@@ -229,9 +201,7 @@ class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
         .isInstanceOf(InvalidRefreshTokenException.class);
   }
 
-  /**
-   * A disabled account cannot use a previously issued refresh session.
-   */
+  /** A disabled account cannot use a previously issued refresh session. */
   @Test
   void disablingUserPreventsRefresh() {
     AuthTokens first = authService.login(EMAIL, PASSWORD);
@@ -246,9 +216,7 @@ class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
         .satisfies(session -> assertThat(session.getRevokedAt()).isNotNull());
   }
 
-  /**
-   * Logout is repeatable, revokes one family, and does not invalidate already-issued JWTs.
-   */
+  /** Logout is repeatable, revokes one family, and does not invalidate already-issued JWTs. */
   @Test
   void logoutRevokesOnlyThePresentedSession() {
     AuthTokens first = authService.login(EMAIL, PASSWORD);
@@ -264,9 +232,7 @@ class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
     assertThat(jwtDecoder.decode(first.accessToken()).getSubject()).isEqualTo(USER_ID.toString());
   }
 
-  /**
-   * Two exchanges of the same credential cannot create two successful successors.
-   */
+  /** Two exchanges of the same credential cannot create two successful successors. */
   @Test
   void concurrentRefreshesHaveOneWinnerAndReplayRevokesThatSession() throws Exception {
     log.info("Concurrent refresh attempts serialize on the same PostgreSQL session row.");
@@ -298,9 +264,7 @@ class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
     }
   }
 
-  /**
-   * A modified signature is rejected by the shared-secret verifier.
-   */
+  /** A modified signature is rejected by the shared-secret verifier. */
   @Test
   void alteredAccessTokenFailsVerification() {
     AuthTokens tokens = authService.login(EMAIL, PASSWORD);
@@ -311,9 +275,7 @@ class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
     assertThatThrownBy(() -> jwtDecoder.decode(altered)).isInstanceOf(JwtException.class);
   }
 
-  /**
-   * Arbitrary or malformed refresh credentials cannot create sessions.
-   */
+  /** Arbitrary or malformed refresh credentials cannot create sessions. */
   @Test
   void unknownAndMalformedRefreshTokensAreRejected() {
     assertThatThrownBy(() -> authService.refresh("invalid"))
@@ -323,9 +285,7 @@ class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
     assertThat(sessionRepository.count()).isZero();
   }
 
-  /**
-   * Signing failures roll back token consumption so a legitimate refresh remains usable.
-   */
+  /** Signing failures roll back token consumption so a legitimate refresh remains usable. */
   @Test
   void signingFailureRollsBackRefreshRotation() {
     AuthTokens first = authService.login(EMAIL, PASSWORD);
@@ -342,9 +302,7 @@ class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
         .isNotEqualTo(first.refreshToken());
   }
 
-  /**
-   * Exercises the registered Auth RPCs and the shared advice over a real local gRPC connection.
-   */
+  /** Exercises the registered Auth RPCs and the shared advice over a real local gRPC connection. */
   @Test
   void grpcLoginRefreshAndLogoutUseTheSeparateAuthService() throws InterruptedException {
     ManagedChannel channel =
@@ -354,12 +312,12 @@ class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
       AuthServiceGrpc.AuthServiceBlockingStub auth =
           AuthServiceGrpc.newBlockingStub(channel).withDeadlineAfter(10, TimeUnit.SECONDS);
       assertThatThrownBy(
-          () ->
-              auth.login(
-                  LoginRequest.newBuilder()
-                      .setEmail(EMAIL)
-                      .setPassword("wrong-password")
-                      .build()))
+              () ->
+                  auth.login(
+                      LoginRequest.newBuilder()
+                          .setEmail(EMAIL)
+                          .setPassword("wrong-password")
+                          .build()))
           .isInstanceOfSatisfying(
               StatusRuntimeException.class,
               exception ->
@@ -379,11 +337,11 @@ class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
 
       auth.logout(LogoutRequest.newBuilder().setRefreshToken(refreshed.getRefreshToken()).build());
       assertThatThrownBy(
-          () ->
-              auth.refresh(
-                  RefreshTokenRequest.newBuilder()
-                      .setRefreshToken(refreshed.getRefreshToken())
-                      .build()))
+              () ->
+                  auth.refresh(
+                      RefreshTokenRequest.newBuilder()
+                          .setRefreshToken(refreshed.getRefreshToken())
+                          .build()))
           .isInstanceOfSatisfying(
               StatusRuntimeException.class,
               exception ->
@@ -393,5 +351,4 @@ class AuthServiceIntegrationTests extends AbstractTestcontainersTest {
       channel.shutdownNow().awaitTermination(10, TimeUnit.SECONDS);
     }
   }
-
 }

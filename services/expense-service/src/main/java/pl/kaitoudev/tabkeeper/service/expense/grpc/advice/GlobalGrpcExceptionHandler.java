@@ -4,12 +4,12 @@ import io.grpc.Status;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.grpc.server.advice.GrpcAdvice;
 import org.springframework.grpc.server.advice.GrpcExceptionHandler;
-import pl.kaitoudev.tabkeeper.service.expense.domain.exception.InvalidRequestException;
-import pl.kaitoudev.tabkeeper.shared.security.exception.ForbiddenOperationException;
-import pl.kaitoudev.tabkeeper.shared.security.exception.UnauthenticatedCallerException;
-import pl.kaitoudev.tabkeeper.shared.security.exception.ServiceAuthenticationException;
 import pl.kaitoudev.tabkeeper.service.expense.client.exception.GroupServiceUnavailableException;
+import pl.kaitoudev.tabkeeper.service.expense.domain.exception.InvalidRequestException;
 import pl.kaitoudev.tabkeeper.service.expense.domain.exception.NonexistentGroupException;
+import pl.kaitoudev.tabkeeper.shared.security.exception.ForbiddenOperationException;
+import pl.kaitoudev.tabkeeper.shared.security.exception.ServiceAuthenticationException;
+import pl.kaitoudev.tabkeeper.shared.security.exception.UnauthenticatedCallerException;
 
 @Slf4j
 @GrpcAdvice
@@ -27,7 +27,10 @@ public class GlobalGrpcExceptionHandler {
   }
 
   /** Reports internal identity/dependency outages without blaming the authenticated user. */
-  @GrpcExceptionHandler({ServiceAuthenticationException.class, GroupServiceUnavailableException.class})
+  @GrpcExceptionHandler({
+    ServiceAuthenticationException.class,
+    GroupServiceUnavailableException.class
+  })
   public Status handleUnavailable(RuntimeException exception) {
     return Status.UNAVAILABLE.withDescription("An internal dependency is unavailable.");
   }

@@ -41,8 +41,12 @@ public class GroupGrpcClient implements GroupDirectory {
     GetGroupRequest request = GetGroupRequest.newBuilder().setGroupId(groupId.toString()).build();
     GroupInfo response;
     try {
-      response = holder.getStub().withCallCredentials(serviceTokenClient.credentials())
-          .withDeadlineAfter(READ_TIMEOUT).getGroup(request);
+      response =
+          holder
+              .getStub()
+              .withCallCredentials(serviceTokenClient.credentials())
+              .withDeadlineAfter(READ_TIMEOUT)
+              .getGroup(request);
     } catch (StatusRuntimeException ex) {
       throw translateFailure(groupId, ex);
     }

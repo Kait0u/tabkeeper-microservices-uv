@@ -8,10 +8,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.grpc.server.service.GrpcService;
 import pl.kaitoudev.tabkeeper.proto.user.v1.CreateUserRequest;
-import pl.kaitoudev.tabkeeper.proto.user.v1.GetUserRequest;
 import pl.kaitoudev.tabkeeper.proto.user.v1.FindUserByEmailRequest;
-import pl.kaitoudev.tabkeeper.proto.user.v1.UserLookupInfo;
+import pl.kaitoudev.tabkeeper.proto.user.v1.GetUserRequest;
 import pl.kaitoudev.tabkeeper.proto.user.v1.UserInfo;
+import pl.kaitoudev.tabkeeper.proto.user.v1.UserLookupInfo;
 import pl.kaitoudev.tabkeeper.proto.user.v1.UserServiceGrpc;
 import pl.kaitoudev.tabkeeper.service.user.domain.entity.User;
 import pl.kaitoudev.tabkeeper.service.user.domain.exception.EmailAlreadyTakenException;
@@ -38,9 +38,11 @@ public class UserGrpcService extends UserServiceGrpc.UserServiceImplBase {
       return;
     }
 
-    UserLookupInfo response = UserLookupInfo.newBuilder()
-        .setUserId(user.get().getId().toString())
-        .setDisplayName(user.get().getDisplayName()).build();
+    UserLookupInfo response =
+        UserLookupInfo.newBuilder()
+            .setUserId(user.get().getId().toString())
+            .setDisplayName(user.get().getDisplayName())
+            .build();
 
     observer.onNext(response);
     observer.onCompleted();

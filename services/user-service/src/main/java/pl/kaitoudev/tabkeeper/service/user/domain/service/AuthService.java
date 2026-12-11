@@ -30,34 +30,24 @@ import pl.kaitoudev.tabkeeper.service.user.domain.repository.RefreshSessionRepos
 import pl.kaitoudev.tabkeeper.service.user.domain.repository.RefreshTokenRepository;
 import pl.kaitoudev.tabkeeper.service.user.domain.repository.UserRepository;
 import pl.kaitoudev.tabkeeper.service.user.security.AuthProperties;
-import pl.kaitoudev.tabkeeper.shared.security.JwtProperties;
 import pl.kaitoudev.tabkeeper.shared.security.JwtPrincipalClaims;
+import pl.kaitoudev.tabkeeper.shared.security.JwtProperties;
 
-/**
- * Owns credential verification, user JWT issuance, and independent rotating login sessions.
- */
+/** Owns credential verification, user JWT issuance, and independent rotating login sessions. */
 @Service
 @Slf4j
 public class AuthService {
 
-  /**
-   * Entropy of each opaque refresh credential.
-   */
+  /** Entropy of each opaque refresh credential. */
   private static final int REFRESH_TOKEN_BYTES = 32;
 
-  /**
-   * Unpadded URL-safe Base64 length for a 32-byte credential.
-   */
+  /** Unpadded URL-safe Base64 length for a 32-byte credential. */
   private static final int REFRESH_TOKEN_LENGTH = 43;
 
-  /**
-   * Maximum password size supported by the existing BCrypt credential scheme.
-   */
+  /** Maximum password size supported by the existing BCrypt credential scheme. */
   private static final int BCRYPT_MAX_PASSWORD_BYTES = 72;
 
-  /**
-   * Digest algorithm used only for high-entropy refresh credentials, not passwords.
-   */
+  /** Digest algorithm used only for high-entropy refresh credentials, not passwords. */
   private static final String TOKEN_DIGEST_ALGORITHM = "SHA-256";
 
   private final PasswordEncoder passwordEncoder;
@@ -75,9 +65,7 @@ public class AuthService {
    */
   private final String unknownUserPasswordHash;
 
-  /**
-   * Initializes authentication collaborators and a dummy hash for unknown-account verification.
-   */
+  /** Initializes authentication collaborators and a dummy hash for unknown-account verification. */
   public AuthService(
       PasswordEncoder passwordEncoder,
       UserRepository userRepository,
@@ -100,16 +88,12 @@ public class AuthService {
     this.unknownUserPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
   }
 
-  /**
-   * Hashes a registration password using the existing password-encoding policy.
-   */
+  /** Hashes a registration password using the existing password-encoding policy. */
   public UserCredential createCredential(String password) {
     return UserCredential.ofPasswordHash(passwordEncoder.encode(password));
   }
 
-  /**
-   * Checks credentials and creates an independent refresh family for an active account.
-   */
+  /** Checks credentials and creates an independent refresh family for an active account. */
   @Transactional
   public AuthTokens login(String email, String password) {
     if (email == null
@@ -203,9 +187,7 @@ public class AuthService {
             });
   }
 
-  /**
-   * Signs a user access token and stores only the newly generated refresh credential's digest.
-   */
+  /** Signs a user access token and stores only the newly generated refresh credential's digest. */
   private AuthTokens issueTokens(RefreshSession session, Instant now) {
     Instant accessExpiresAt = now.plus(properties.accessTokenLifetime());
     if (accessExpiresAt.isAfter(session.getExpiresAt())) {
@@ -234,9 +216,7 @@ public class AuthService {
     return new AuthTokens(accessToken, accessExpiresAt, refreshToken, session.getExpiresAt());
   }
 
-  /**
-   * Bounds untrusted credential input before resolving a refresh session.
-   */
+  /** Bounds untrusted credential input before resolving a refresh session. */
   private String hashPresentedToken(String token) {
     if (token == null || token.length() != REFRESH_TOKEN_LENGTH) {
       throw new InvalidRefreshTokenException();
@@ -244,9 +224,7 @@ public class AuthService {
     return hashToken(token);
   }
 
-  /**
-   * Digests an opaque high-entropy credential using a JVM-required algorithm.
-   */
+  /** Digests an opaque high-entropy credential using a JVM-required algorithm. */
   private String hashToken(String token) {
     try {
       return HexFormat.of()

@@ -15,10 +15,7 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
   /** Operations that establish or manage credentials without requiring an access JWT. */
   private static final String[] PUBLIC_AUTH_PATHS = {
-    "/api/v1/users",
-    "/api/v1/auth/login",
-    "/api/v1/auth/refresh",
-    "/api/v1/auth/logout"
+    "/api/v1/users", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout"
   };
 
   /** Public documentation and basic diagnostics; health details are hidden by configuration. */
@@ -36,14 +33,13 @@ public class SecurityConfig {
   /**
    * Requires verified bearer tokens except for explicitly public methods and paths.
    *
-   * <p>CSRF protection is disabled because authentication uses an explicit bearer header,
-   * not browser-supplied session cookies. Login forms, HTTP Basic, framework logout,
-   * request caching, and session-based authentication are disabled.
+   * <p>CSRF protection is disabled because authentication uses an explicit bearer header, not
+   * browser-supplied session cookies. Login forms, HTTP Basic, framework logout, request caching,
+   * and session-based authentication are disabled.
    */
   @Bean
   SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-    http
-        .csrf(AbstractHttpConfigurer::disable)
+    http.csrf(AbstractHttpConfigurer::disable)
         .formLogin(AbstractHttpConfigurer::disable)
         .httpBasic(AbstractHttpConfigurer::disable)
         .logout(AbstractHttpConfigurer::disable)
@@ -54,10 +50,14 @@ public class SecurityConfig {
     http.authorizeHttpRequests(
         requests ->
             requests
-                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                .requestMatchers(HttpMethod.POST, PUBLIC_AUTH_PATHS).permitAll()
-                .requestMatchers(HttpMethod.GET, PUBLIC_READ_PATHS).permitAll()
-                .anyRequest().authenticated());
+                .dispatcherTypeMatchers(DispatcherType.ERROR)
+                .permitAll()
+                .requestMatchers(HttpMethod.POST, PUBLIC_AUTH_PATHS)
+                .permitAll()
+                .requestMatchers(HttpMethod.GET, PUBLIC_READ_PATHS)
+                .permitAll()
+                .anyRequest()
+                .authenticated());
 
     http.oauth2ResourceServer(resourceServer -> resourceServer.jwt(Customizer.withDefaults()));
 

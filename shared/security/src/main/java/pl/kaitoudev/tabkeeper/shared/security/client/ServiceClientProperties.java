@@ -15,7 +15,8 @@ public record ServiceClientProperties(String id, String secret, Duration renewal
   /** Validates identity and timing; blank secrets cannot authenticate but permit isolated tests. */
   public ServiceClientProperties {
     if (id == null || id.isBlank() || renewalMargin == null || renewalMargin.isNegative()) {
-      throw new IllegalArgumentException("Service client ID and nonnegative renewal margin are required.");
+      throw new IllegalArgumentException(
+          "Service client ID and nonnegative renewal margin are required.");
     }
   }
 

@@ -15,7 +15,9 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
 import pl.kaitoudev.tabkeeper.shared.security.JwtPrincipalClaims;
 
-/** Authenticates incoming RPCs and restricts service identities without applying user permissions. */
+/**
+ * Authenticates incoming RPCs and restricts service identities without applying user permissions.
+ */
 public final class JwtServerInterceptor implements ServerInterceptor {
   /** Standard metadata field used by the outgoing bearer-token credentials. */
   private static final Metadata.Key<String> AUTHORIZATION_KEY =
@@ -38,7 +40,7 @@ public final class JwtServerInterceptor implements ServerInterceptor {
    * Configures verification and the owning service's exact anonymous RPC allowlist.
    *
    * @param jwtDecoder shared signature and claim verifier
-    * @param anonymousMethods full gRPC method names, not service-wide wildcards
+   * @param anonymousMethods full gRPC method names, not service-wide wildcards
    * @param serviceAccessPolicy receiver-owned grants for authenticated machine identities
    */
   public JwtServerInterceptor(
@@ -50,12 +52,12 @@ public final class JwtServerInterceptor implements ServerInterceptor {
     this.serviceAccessPolicy = serviceAccessPolicy;
   }
 
-  /** Verifies protected calls before invoking the service and scopes identity to their lifecycle. */
+  /**
+   * Verifies protected calls before invoking the service and scopes identity to their lifecycle.
+   */
   @Override
   public <ReqT, RespT> ServerCall.Listener<ReqT> interceptCall(
-      ServerCall<ReqT, RespT> call,
-      Metadata headers,
-      ServerCallHandler<ReqT, RespT> next) {
+      ServerCall<ReqT, RespT> call, Metadata headers, ServerCallHandler<ReqT, RespT> next) {
     String methodName = call.getMethodDescriptor().getFullMethodName();
 
     if (anonymousMethods.contains(methodName)) {
@@ -84,8 +86,7 @@ public final class JwtServerInterceptor implements ServerInterceptor {
 
     if (JwtPrincipalClaims.SERVICE.equals(principalType)
         && !serviceAccessPolicy.isAllowed(methodName, jwt.getSubject())) {
-      call.close(
-          Status.PERMISSION_DENIED.withDescription(SERVICE_ACCESS_DENIED), new Metadata());
+      call.close(Status.PERMISSION_DENIED.withDescription(SERVICE_ACCESS_DENIED), new Metadata());
 
       return new ServerCall.Listener<>() {};
     }
@@ -95,7 +96,9 @@ public final class JwtServerInterceptor implements ServerInterceptor {
     return Contexts.interceptCall(authenticatedContext, call, headers, next);
   }
 
-  /** Extracts one nonempty bearer credential and rejects ambiguous duplicate authorization fields. */
+  /**
+   * Extracts one nonempty bearer credential and rejects ambiguous duplicate authorization fields.
+   */
   private String accessToken(Metadata headers) {
     Iterable<String> values = headers.getAll(AUTHORIZATION_KEY);
 
@@ -127,8 +130,7 @@ public final class JwtServerInterceptor implements ServerInterceptor {
 
   /** Closes an unauthenticated call before any business method executes. */
   private <ReqT, RespT> ServerCall.Listener<ReqT> reject(ServerCall<ReqT, RespT> call) {
-    call.close(
-        Status.UNAUTHENTICATED.withDescription(AUTHENTICATION_REQUIRED), new Metadata());
+    call.close(Status.UNAUTHENTICATED.withDescription(AUTHENTICATION_REQUIRED), new Metadata());
 
     return new ServerCall.Listener<>() {};
   }

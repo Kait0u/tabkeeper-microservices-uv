@@ -29,17 +29,26 @@ public class ServiceAuthService {
 
   /** Derives the signed subject from verified credentials; callers cannot request permissions. */
   public ServiceAccessToken authenticate(String clientId, String clientSecret) {
-    if (clientId == null || clientId.isBlank() || clientSecret == null || clientSecret.isBlank()
+    if (clientId == null
+        || clientId.isBlank()
+        || clientSecret == null
+        || clientSecret.isBlank()
         || !SecretDigests.matches(clientSecret, properties.clientSecretHashes().get(clientId))) {
       throw new InvalidServiceCredentialsException();
     }
 
     Instant now = clock.instant();
     Instant expiresAt = now.plus(properties.tokenLifetime());
-    JwtClaimsSet claims = JwtClaimsSet.builder()
-        .issuer(jwtProperties.issuer()).audience(List.of(jwtProperties.audience()))
-        .subject(clientId).issuedAt(now).expiresAt(expiresAt).id(UUID.randomUUID().toString())
-        .claim(JwtPrincipalClaims.PRINCIPAL_TYPE, JwtPrincipalClaims.SERVICE).build();
+    JwtClaimsSet claims =
+        JwtClaimsSet.builder()
+            .issuer(jwtProperties.issuer())
+            .audience(List.of(jwtProperties.audience()))
+            .subject(clientId)
+            .issuedAt(now)
+            .expiresAt(expiresAt)
+            .id(UUID.randomUUID().toString())
+            .claim(JwtPrincipalClaims.PRINCIPAL_TYPE, JwtPrincipalClaims.SERVICE)
+            .build();
     JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).type("JWT").build();
 
     String token = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();

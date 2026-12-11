@@ -16,8 +16,9 @@ public final class SecretDigests {
   /** Returns a hexadecimal SHA-256 digest without retaining the supplied plaintext. */
   public static String sha256Hex(String secret) {
     try {
-      return HexFormat.of().formatHex(
-          MessageDigest.getInstance(ALGORITHM).digest(secret.getBytes(StandardCharsets.UTF_8)));
+      return HexFormat.of()
+          .formatHex(
+              MessageDigest.getInstance(ALGORITHM).digest(secret.getBytes(StandardCharsets.UTF_8)));
     } catch (NoSuchAlgorithmException exception) {
       throw new IllegalStateException("The JVM must support SHA-256.", exception);
     }
@@ -30,7 +31,6 @@ public final class SecretDigests {
     }
 
     return MessageDigest.isEqual(
-        HexFormat.of().parseHex(expectedHexDigest),
-        HexFormat.of().parseHex(sha256Hex(secret)));
+        HexFormat.of().parseHex(expectedHexDigest), HexFormat.of().parseHex(sha256Hex(secret)));
   }
 }
