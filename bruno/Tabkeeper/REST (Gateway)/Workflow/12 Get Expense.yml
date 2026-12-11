@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: http://localhost:8080/api/v1/expenses/{{expenseId}}
+  url: https://localhost:8443/api/v1/expenses/{{expenseId}}
   auth:
     type: bearer
     token: "{{bobAccessToken}}"
