@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: http://localhost:8080/api/v1/auth/refresh
+  url: https://localhost:8443/api/v1/auth/refresh
   body:
     type: json
     data: |-
