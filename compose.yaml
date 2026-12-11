@@ -295,6 +295,26 @@ services:
     image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
     ports: [ "127.0.0.1:16686:16686" ]
 
+  prometheus:
+    image: "prom/prometheus:v3.13.7"
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.enable-otlp-receiver"
+    ports: [ "127.0.0.1:9095:9090" ]
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - tabkeeper_prometheus_data:/prometheus
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Required}
+    ports: [ "127.0.0.1:3000:3000" ]
+    volumes:
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
   dozzle:
     image: amir20/dozzle:main-alpine
     ports: [ "9999:8080" ]
@@ -320,6 +340,7 @@ volumes:
   tabkeeper_expense_service_postgres_data: {}
   tabkeeper_rabbitmq_data: {}
   tabkeeper_rabbitmq_logs: {}
+  tabkeeper_prometheus_data: {}
 
 networks:
   default: {}

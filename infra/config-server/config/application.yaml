@@ -20,6 +20,12 @@ management:
   tracing:
     sampling:
       probability: 1.0
+  metrics:
+    distribution:
+      percentiles-histogram:
+        "[http.server.requests]": true
+        "[grpc.server]": true
+        "[spring.rabbit.listener]": true
   opentelemetry:
     tracing:
       export:
@@ -28,7 +34,9 @@ management:
   otlp:
     metrics:
       export:
-        enabled: false
+        enabled: true
+        url: ${OTLP_METRICS_ENDPOINT:http://prometheus:9090/api/v1/otlp/v1/metrics}
+        step: 10s
   observations:
     enable:
       # Keeps traces readable: no security-filter spans or periodic discovery tasks.
