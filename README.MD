@@ -30,13 +30,20 @@ Configure PostgreSQL and RabbitMQ credentials through the environment or an igno
 `RABBITMQ_PASSWORD`, `RABBITMQ_APP_PASSWORD`, and `GRAFANA_ADMIN_PASSWORD`. Provision the ignored broker definitions
 as described in [RabbitMQ setup](docker/rabbitmq/README.md).
 
-User Service now also requires the signing secret described below. Once configured:
+User Service now also requires the signing secret described below. The gateway serves HTTPS,
+so create its certificates once per checkout (see [HTTPS](docs/https.md)):
+
+```sh
+docker/tls/generate-certs.sh
+```
+
+Once everything is configured:
 
 ```sh
 docker compose up --build
 ```
 
-The REST gateway is at `http://localhost:8080`, Eureka at `http://localhost:8761`,
+The REST gateway is at `https://localhost:8443`, Eureka at `http://localhost:8761`,
 Mailpit at `http://localhost:8025`, and RabbitMQ management at `http://localhost:15672`.
 User, Group, and Expense gRPC endpoints are on localhost ports 9090, 9091, and 9092.
 Services find each other through Eureka; see [service discovery](docs/discovery.md).
@@ -68,8 +75,8 @@ The auth contract is in
 [`auth_service.proto`](contracts/user-contracts/src/main/proto/tabkeeper/auth/v1/auth_service.proto).
 JWT verification and user/group scoping are active at business-service RPC boundaries.
 Internal callers use short-lived machine tokens and receiver-owned method allowlists.
-TLS and login throttling remain separate work; do not expose plaintext credentials or
-bearer tokens over untrusted networks.
+The public API uses HTTPS ([details](docs/https.md)). Encryption between services and login
+throttling remain separate work; do not expose internal ports to untrusted networks.
 
 Gateway auth integration is in progress: the gateway imports the shared JWT verifier,
 implements REST auth endpoints, applies explicit stateless HTTP access rules, and forwards

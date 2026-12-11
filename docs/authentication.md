@@ -17,8 +17,9 @@ owned by Group Service.
 
 **HS256 limitation:** every holder of the signing secret can forge user or machine
 identities. The design assumes equally trusted verifier applications; allowlists do not
-isolate a compromised verifier. TLS, rate limiting, and immediate token revocation are
-not implemented by this work.
+isolate a compromised verifier. Rate limiting and immediate token revocation are not
+implemented by this work. The gateway's public API is served over HTTPS (see
+[https.md](https.md)); traffic between services is not encrypted.
 
 ## 2. User login and credentials
 
@@ -382,7 +383,7 @@ The full containerized auth/permission flow still needs a recorded manual demons
 9. Refresh replaces the token; replay revokes that refresh family; logout blocks further refresh.
 
 Do not treat passing domain tests as proof of the complete permission matrix or email delivery.
-Further work includes TLS, rate limiting, expired-session cleanup, stronger production
+Further work includes TLS between services, rate limiting, expired-session cleanup, stronger production
 secret/key isolation if desired, and dedicated authorization tests.
 
 The [Bruno collection](../bruno/Tabkeeper/README.md) now provides authenticated REST and

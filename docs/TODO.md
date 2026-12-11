@@ -10,7 +10,7 @@ Keep the current REST-to-gRPC gateway; no gateway-framework migration.
 - [x] **Caching — optional within Required #2:** implemented and deployed short-lived Caffeine caches for Notification Service user/group lookups; authorization and financial results are not cached. Jaeger showed lookups in one workflow run falling from 10 to 3. See [caching.md](caching.md).
 - [x] **#14 Monitoring and Logging — For Volunteers:** implemented and deployed Prometheus and Grafana with a 10-panel dashboard (traffic, errors, latency, RabbitMQ, cache, JVM). Logs are correlated by trace ID and were audited: no secrets, and email addresses replaced by a placeholder. See [monitoring.md](monitoring.md).
 - [x] **#10 Distributed Tracing — For Volunteers:** implemented and deployed Micrometer Tracing with OpenTelemetry and Jaeger; verified end-to-end traces from the Bruno workflow. See [tracing.md](tracing.md).
-- [ ] **#17 Security Best Practices — For Volunteers (last planned extra):** add TLS for the public API and internal token-bearing connections; decide certificate provisioning and trust configuration before implementation. mTLS is not yet agreed.
+- [x] **#17 Security Best Practices — For Volunteers (last planned extra):** implemented and deployed HTTPS-only access to the gateway with a locally generated certificate authority, verified with certificate checking enabled in Bruno. Encryption between services and the other hardening steps are recorded below as future directions. See [https.md](https.md).
 - [ ] Document each addition, its configuration, and a reproducible verification scenario in the README/report.
 
 ## Finish and submit
@@ -56,7 +56,10 @@ The selected development work above remains the agreed implementation plan.
 
 - **Authentication hardening:** login/machine-auth rate limiting, expired refresh-session cleanup, and dedicated authorization/replay/concurrency test coverage.
 - **Stronger identity isolation:** asymmetric JWT signing and key rotation to avoid distributing signing capability to every verifier.
-- **Mutual service authentication:** consider mTLS after the planned TLS work; provisioning and trust management would need a separate decision.
+- **Encryption between services:** TLS for the gRPC servers and clients, including the machine-token exchange and forwarded user tokens; certificate names would need a name override because services are reached through registered names.
+- **Mutual service authentication:** consider mTLS after encrypting internal traffic; provisioning and trust management would need a separate decision.
+- **Network exposure:** bind the database, RabbitMQ, gRPC, Eureka and Dozzle ports to `127.0.0.1`, and add authentication to Dozzle, Prometheus and Eureka.
+- **Certificate management:** password-protected keys, automated renewal, and a certificate valid for real host names.
 - **Configuration hardening:** authentication and TLS for Config Server, which currently relies on network isolation.
 - **Live configuration refresh:** apply supported changes without restarting services.
 - **Trace persistence:** keep Jaeger traces across restarts with a storage backend and a volume.
