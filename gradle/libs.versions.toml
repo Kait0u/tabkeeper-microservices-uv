@@ -23,6 +23,7 @@ spring-boot-rabbitmq = { module = "org.springframework.boot:spring-boot-starter-
 spring-boot-mail = { module = "org.springframework.boot:spring-boot-starter-mail" }
 spring-boot-thymeleaf = { module = "org.springframework.boot:spring-boot-starter-thymeleaf" }
 spring-boot-security-oauth2-resource-server = { module = "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server" }
+spring-boot-cache = { module = "org.springframework.boot:spring-boot-starter-cache" }
 
 # Spring Cloud
 spring-cloud-config = { module = "org.springframework.cloud:spring-cloud-starter-config" }
@@ -34,6 +35,9 @@ spring-context = { module = "org.springframework:spring-context" }
 spring-cloud-commons = { module = "org.springframework.cloud:spring-cloud-commons" }
 spring-cloud-netflix-eureka-client = { module = "org.springframework.cloud:spring-cloud-starter-netflix-eureka-client" }
 spring-cloud-netflix-eureka-server = { module = "org.springframework.cloud:spring-cloud-starter-netflix-eureka-server" }
+
+# Caching
+caffeine = { module = "com.github.ben-manes.caffeine:caffeine" }
 
 # Lombok
 lombok = { module = "org.projectlombok:lombok" }

@@ -21,6 +21,10 @@ dependencies {
     implementation(libs.spring.boot.actuator)
     implementation(libs.spring.boot.opentelemetry)
 
+    // Caching
+    implementation(libs.spring.boot.cache)
+    implementation(libs.caffeine)
+
     // Config
     implementation(libs.spring.cloud.config)
 
