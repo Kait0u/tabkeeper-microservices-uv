@@ -1,0 +1,34 @@
+\documentclass[11pt,a4paper,oneside]{report}
+\input{report-resources.tex}
+\input{report-style.sty}
+
+\begin{document}
+\makeReportTitlePage
+\tableofcontents
+\clearpage
+
+\input{chapters/01-wprowadzenie}
+\input{chapters/02-architektura}
+\input{chapters/03-mikrouslugi}
+\input{chapters/04-brama}
+\input{chapters/05-uzytkowanie-testy}
+\input{chapters/06-elementy-dobrowolne}
+\input{chapters/07-rozwoj}
+\input{chapters/08-wymagania}
+
+\appendix
+\input{chapters/99-technologie}
+
+% Spisy rysunków, tabel i listingów znajdują się na końcu dokumentu,
+% przed literaturą (tak jak w raportach wzorcowych).
+\listoffigures
+\clearpage
+\listoftables
+\clearpage
+\renewcommand{\lstlistlistingname}{Spis listingów}
+\lstlistoflistings
+
+% Bibliografia zostanie dodana, gdy w tekście pojawią się cytowania:
+% \bibliographystyle{IEEEtran}
+% \bibliography{references}
+\end{document}

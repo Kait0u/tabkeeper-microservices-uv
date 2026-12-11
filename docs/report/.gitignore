@@ -1,0 +1,17 @@
+# Artefakty budowania LaTeX
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.lof
+*.lol
+*.lot
+*.out
+*.pdf
+*.synctex.gz
+*.toc
+
+# Diagramy generowane z plików .puml (źródła są w figures/)
+figures/generated/

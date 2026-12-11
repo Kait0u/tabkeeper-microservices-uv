@@ -1,0 +1,11 @@
+' Wspólny, czarno-biały styl wszystkich diagramów raportu.
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam roundCorner 6
+skinparam ArrowThickness 1
+skinparam dpi 150
+skinparam sequenceMessageAlign center
+skinparam wrapWidth 220
+skinparam maxMessageSize 220

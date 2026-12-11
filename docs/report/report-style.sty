@@ -1,0 +1,194 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{report-style}[2026/12/12 Polish report style for Tabkeeper]
+
+\RequirePackage[a4paper,left=30mm,right=25mm,top=25mm,bottom=25mm,headheight=14pt]{geometry}
+\RequirePackage[T1]{fontenc}
+\RequirePackage[utf8]{inputenc}
+\RequirePackage[polish]{babel}
+\RequirePackage{lmodern}
+\RequirePackage{microtype}
+\RequirePackage{indentfirst}
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{booktabs}
+\RequirePackage{tabularx}
+\RequirePackage{xltabular}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,shapes.geometric}
+\RequirePackage{xcolor}
+\RequirePackage{float}
+\RequirePackage{enumitem}
+\RequirePackage{fancyhdr}
+\RequirePackage{titlesec}
+\RequirePackage{caption}
+\RequirePackage{subcaption}
+\RequirePackage{listings}
+\RequirePackage{algorithm}
+\RequirePackage{algpseudocode}
+\floatname{algorithm}{Algorytm}
+
+% Polish algorithmic keywords.
+\algrenewcommand{\algorithmicrequire}{\textbf{Dane:}}
+\algrenewcommand{\algorithmicensure}{\textbf{Wynik:}}
+\algrenewcommand{\algorithmicwhile}{\textbf{dopóki}}
+\algrenewcommand{\algorithmicdo}{\textbf{wykonuj}}
+\algrenewcommand{\algorithmicfor}{\textbf{dla}}
+\algrenewcommand{\algorithmicforall}{\textbf{dla każdego}}
+\algrenewcommand{\algorithmicif}{\textbf{jeżeli}}
+\algrenewcommand{\algorithmicthen}{\textbf{wtedy}}
+\algrenewcommand{\algorithmicelse}{\textbf{w przeciwnym razie}}
+\algrenewcommand{\algorithmicend}{\textbf{koniec}}
+\algrenewcommand{\algorithmicreturn}{\textbf{zwróć}}
+\algrenewcommand{\algorithmicfunction}{\textbf{funkcja}}
+\RequirePackage[hidelinks]{hyperref}
+\RequirePackage{cleveref}
+\RequirePackage{cite}
+
+\definecolor{CodeBackground}{HTML}{F5F6F7}
+\definecolor{CodeKeyword}{HTML}{7A306C}
+\definecolor{CodeType}{HTML}{185A78}
+\definecolor{CodeComment}{HTML}{536B4E}
+\definecolor{CodeString}{HTML}{9B4B27}
+
+\setlength{\parindent}{12pt}
+\setlength{\parskip}{0.25em}
+\linespread{1.12}
+\setlist{itemsep=0.2em,topsep=0.3em}
+\setcounter{tocdepth}{3}
+\setcounter{secnumdepth}{3}
+
+% Orphan/widow control: do not leave only one, two, or three lines of a
+% paragraph at a page boundary.
+\clubpenalty=10000
+\widowpenalty=10000
+\clubpenalties 3 10000 10000 10000
+\widowpenalties 3 10000 10000 10000
+
+\captionsetup{font=small,labelfont=bf,labelsep=period,justification=centering}
+\graphicspath{{figures/}{figures/generated/}}
+
+% Reusable black-and-white TikZ styles for diagrams drawn directly in LaTeX.
+\tikzset{
+  diagram box/.style={draw=black,rounded corners=2pt,align=center,inner sep=5pt},
+  diagram decision/.style={diamond,draw=black,align=center,inner sep=3pt},
+  diagram arrow/.style={-Latex,draw=black,line width=0.6pt}
+}
+
+\lstset{
+  basicstyle=\footnotesize\ttfamily,
+  backgroundcolor=\color{CodeBackground},
+  frame=single,
+  rulecolor=\color{black!15},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  numbers=left,
+  numberstyle=\tiny\color{black},
+  numbersep=8pt,
+  showstringspaces=false,
+  % Polskie znaki w listingach: bez tego listings gubi litery UTF-8.
+  inputencoding=utf8,
+  extendedchars=true,
+  literate=
+    {ą}{{\k{a}}}1 {Ą}{{\k{A}}}1 {ć}{{\'c}}1 {Ć}{{\'C}}1
+    {ę}{{\k{e}}}1 {Ę}{{\k{E}}}1 {ł}{{\l}}1 {Ł}{{\L}}1
+    {ń}{{\'n}}1 {Ń}{{\'N}}1 {ó}{{\'o}}1 {Ó}{{\'O}}1
+    {ś}{{\'s}}1 {Ś}{{\'S}}1 {ź}{{\'z}}1 {Ź}{{\'Z}}1
+    {ż}{{\.z}}1 {Ż}{{\.Z}}1
+}
+
+% Languages that appear in the report's listings (keep listings ASCII-only).
+\lstdefinelanguage{YAML}{
+  morekeywords={true,false,null},
+  sensitive=true,
+  morecomment=[l]{\#},
+  morestring=[b]",
+  morestring=[b]'
+}
+\lstdefinelanguage{Proto}{
+  morekeywords={syntax,package,import,option,message,service,rpc,returns,enum,repeated,optional,oneof,map},
+  morekeywords=[2]{string,int32,int64,uint32,uint64,bool,bytes,double,float},
+  sensitive=true,
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]"
+}
+\lstdefinestyle{tabkeeper}{
+  keywordstyle=\color{CodeKeyword}\bfseries,
+  keywordstyle=[2]\color{CodeType},
+  commentstyle=\color{CodeComment}\itshape,
+  stringstyle=\color{CodeString}
+}
+\lstset{style=tabkeeper}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{\small\TextProject}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Chapter pages use the same header/footer and start at the regular text area.
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \fancyhead[C]{\small\TextProject}
+  \fancyfoot[C]{\small\thepage}
+  \renewcommand{\headrulewidth}{0.4pt}
+  \renewcommand{\footrulewidth}{0pt}
+}
+\titleformat{\chapter}[hang]
+  {\normalfont\bfseries\LARGE}
+  {\thechapter}
+  {0.8em}
+  {}
+\titlespacing*{\chapter}{0pt}{0pt}{1.5em}
+
+\addto\captionspolish{%
+  \renewcommand{\contentsname}{Spis treści}%
+  \renewcommand{\listfigurename}{Spis rysunków}%
+  \renewcommand{\listtablename}{Spis tabel}%
+  \renewcommand{\bibname}{Literatura}%
+  \renewcommand{\appendixname}{Dodatek}%
+}
+\renewcommand{\lstlistingname}{Listing}
+
+% Strona tytułowa: klasyczny, jednokolumnowy układ akademicki. Wyróżnienie
+% tytułu wynika wyłącznie z kroju pisma, bez ozdobnych linii i kolorów.
+\newcommand{\makeReportTitlePage}{%
+  \begin{titlepage}
+    \thispagestyle{empty}
+    \centering
+    {\large\bfseries\ReportInstitution\par}
+    \vspace{3mm}
+    {\normalsize\ReportFaculty\par}
+
+    \vspace*{38mm}
+    \begin{minipage}{0.92\textwidth}
+      \centering
+      {\normalsize\bfseries\ReportCourse\par}
+      \vspace{14mm}
+      {\large\bfseries\TextDocument\par}
+      \vspace{6mm}
+      {\Huge\bfseries\ReportTitle\par}
+      \vspace{4mm}
+      {\large\ReportSubtitle\par}
+    \end{minipage}\par
+
+    \vspace*{36mm}
+    {\normalsize
+      \renewcommand{\arraystretch}{1.55}%
+      \begin{tabular}{@{}r@{\hspace{1.5em}}l@{}}
+        \textbf{\TextAuthor:} & \ReportAuthor\\
+        \textbf{\TextStudentID:} & \ReportStudentID\\
+        \textbf{\TextGroup:} & \ReportGroup\\
+        \textbf{\TextInstructor:} & \ReportInstructor
+      \end{tabular}\par}
+
+    \vfill
+    {\normalsize\ReportPlace, \ReportDate\par}
+  \end{titlepage}
+  \setcounter{page}{1}
+  \clearpage
+}
+
+\newcommand{\reportchapter}[1]{\chapter{#1}}
