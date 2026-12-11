@@ -1,3 +1,17 @@
+server:
+  port: 8443
+  ssl:
+    bundle: gateway
+
+spring:
+  ssl:
+    bundle:
+      pem:
+        gateway:
+          keystore:
+            certificate: file:/certs/gateway.crt
+            private-key: file:/certs/gateway.key
+
 eureka:
   client:
     fetch-registry: true

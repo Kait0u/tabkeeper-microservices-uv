@@ -1,6 +1,7 @@
 .env
 /data/
 /docker/rabbitmq/definitions.json
+/docker/tls/certs/
 
 HELP.md
 .gradle
