@@ -12,8 +12,8 @@ Furthermore, the following components will support the system:
 * **User Service Database** - PostgreSQL
 * **Group Service Database** - PostgreSQL
 * **Expense Service Database** - PostgreSQL
-* **Message Queue** - RabbitMQ; serves to propagate events across the system.
-* **Discovery Server** - Eureka; enables service discovery.
+* **Message Queue** - RabbitMQ, propagates events across the system.
+* **Discovery Server** - Eureka, enables service discovery.
 
 ## Communication
 

@@ -1,7 +1,7 @@
 # Demo video script (target: 6 to 7 minutes)
 
 Stage directions are in English. The text in quotation marks is what to say, in Polish.
-Say it in your own words; the lines are a guide, not a text to read out.
+Say it in your own words. The lines are a guide, not a text to read out.
 
 ## Before recording (not on camera)
 
@@ -149,5 +149,5 @@ steps, which would take too long. Showing the folder is enough.
 - **Jaeger shows no traces:** wait about 10 seconds after the run and press Find Traces again.
 - **Over 7 minutes:** drop sections 2 (optional terminal), the `21 Refresh Alice` step and the
   Dozzle part first.
-- Record in several short takes, one per section, and join them; you do not need one
-  uninterrupted recording.
+- Record in several short takes, one per section, and join them. One uninterrupted
+  recording is not needed.

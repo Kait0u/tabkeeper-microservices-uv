@@ -23,7 +23,7 @@ As the result:
 * Don owes 15 USD to Bob, 10 USD to Alice, and 5 USD to Celine.
 
 However, we can see that some people owe each other:
-* Alice's debt to Bob is 15 USD, and Bob's debt to Alice is also 15 USD, so they can cancel each other out.
+* Alice's debt to Bob is 15 USD, and Bob's debt to Alice is also 15 USD, so they cancel each other out.
 * Don owes Bob 15 USD, but Bob owes Don 2 USD for ice-cream: therefore, Don owes 13 USD to Bob.
 * Don owes 10 USD to Alice, but Alice owes Don 2 USD for ice-cream: therefore, Don owes 8 USD to Alice.
 * Don owes 5 USD to Celine, but Celine owes Don 2 USD for ice-cream: therefore, Don owes 3 USD to Celine.

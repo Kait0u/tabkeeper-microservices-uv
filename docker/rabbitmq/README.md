@@ -13,4 +13,4 @@ To create it:
 4. Keep both passwords in `.env`, which is also ignored by Git.
 
 RabbitMQ imports the definitions through `rabbitmq.conf`. An already initialized broker
-requires an explicit definitions import; boot-time import does not overwrite existing data.
+requires an explicit definitions import. Boot-time import does not overwrite existing data.
