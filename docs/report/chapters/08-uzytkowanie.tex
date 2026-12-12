@@ -1,51 +1,59 @@
 \reportchapter{Uruchamianie i~użytkowanie}
 \label{ch:uzytkowanie}
 
-Pełna instrukcja znajduje się w~pliku \texttt{README.MD} repozytorium.
-
-\section{Uruchamianie}
-
-Wymagane są: Java 25, lokalnie zainstalowany Gradle oraz Docker z~Compose. Z~katalogu głównego
-repozytorium:
+Wymagane są Java 25, Gradle i~Docker z~Compose. Z~katalogu głównego repozytorium:
 
 \begin{enumerate}
-  \item \texttt{gradle build -x test} - zbudowanie aplikacji;
-  \item ustawienie haseł baz danych, RabbitMQ i~sekretów (JWT, dane usług) w~ignorowanym
-    przez Git pliku \texttt{.env} oraz przygotowanie definicji RabbitMQ;
-  \item \texttt{docker/tls/generate-certs.sh} - jednorazowe wygenerowanie certyfikatów bramy;
-  \item \texttt{docker compose up --build} - uruchomienie całego systemu.
+  \item \texttt{gradle build -x test} - zbudowanie aplikacji (obrazy kopiują gotowe pliki JAR);
+  \item skopiowanie \texttt{.env.example} do \texttt{.env} i~uzupełnienie wartości; plik opisuje
+    każdą zmienną, w~tym sposób generowania sekretów i~skrótów SHA-256;
+  \item skopiowanie \texttt{docker/rabbitmq/definitions.example.json} jako \texttt{definitions.json}
+    i~wpisanie w~miejsce obu \texttt{REPLACE\_WITH\_GENERATED\_HASH} skrótów haseł RabbitMQ
+    (konta aplikacji i~administratora) z~\texttt{rabbitmqctl hash\_password};
+  \item \texttt{docker/tls/generate-certs.sh} - certyfikaty bramy (wymaga \texttt{openssl});
+  \item \texttt{docker compose up --build} - uruchomienie systemu.
 \end{enumerate}
 
-Po starcie dostępne są adresy z~tabeli~\ref{tab:adresy}.
+Adresy po starcie podaje tabela~\ref{tab:adresy}. Z~API można korzystać przez Swagger UI
+pod adresem bramy (\texttt{/swagger-ui.html}), przez kolekcję Bruno
+(rozdział~\ref{ch:testowanie}) albo bezpośrednio przez gRPC.
+Dostęp do z zewnątrz RPC przewidziany jedynie w celach demonstracyjnych i na potrzeby programisty.
+Klienci produkcyjni wchodzą w~interakcję z~systemem jedynie przez Bramę. Potrzebują w~tym celu
+zaufać urzędowi certyfikacji z~\texttt{docker/tls/\allowbreak certs/\allowbreak ca.crt}, w~sposób
+właściwy dla używanego w~tym celu narzędzia.
 
 \begin{table}[H]
   \centering
   \caption{Adresy usług po uruchomieniu.}
   \label{tab:adresy}
-  \small
-  \begin{tabularx}{\textwidth}{@{}p{4.2cm}X@{}}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}p{3.0cm}p{6.3cm}>{\raggedright\arraybackslash}X@{}}
     \toprule
-    Element & Adres \\
-    \midrule
-    Brama API (REST, Swagger UI) & \texttt{https://localhost:8443} \\
-    User, Group, Expense (gRPC) & porty 9090, 9091, 9092 \\
-    Eureka & \texttt{http://localhost:8761} \\
-    Mailpit (poczta) & \texttt{http://localhost:8025} \\
-    RabbitMQ (panel) & \texttt{http://localhost:15672} \\
-    Jaeger (ślady) & \texttt{http://localhost:16686} \\
-    Grafana, Prometheus & \texttt{http://localhost:3000}, \texttt{http://localhost:9095} \\
-    Dozzle (logi) & \texttt{http://localhost:9999} \\
+    \textbf{Element} & \textbf{Adres} & \textbf{Logowanie} \\
+    \midrule[0.8pt]
+    Brama API (REST) & \texttt{https://localhost:8443} & \\
+    \midrule[0.2pt]
+    Swagger UI & \texttt{https://localhost:8443/swagger-ui.html} & \\
+    \midrule[0.2pt]
+    User Service & \texttt{localhost:9090} (gRPC) & \\
+    \midrule[0.2pt]
+    Group Service & \texttt{localhost:9091} (gRPC) & \\
+    \midrule[0.2pt]
+    Expense Service & \texttt{localhost:9092} (gRPC) & \\
+    \midrule[0.2pt]
+    Eureka & \texttt{http://localhost:8761} & \\
+    \midrule[0.2pt]
+    Mailpit (poczta) & \texttt{http://localhost:8025} & \\
+    \midrule[0.2pt]
+    RabbitMQ (panel) & \texttt{http://localhost:15672} & użytkownik: \texttt{tabkeeper}\newline hasło: \texttt{\$\{RABBITMQ\_PASSWORD\}}\\
+    \midrule[0.2pt]
+    Jaeger (ślady) & \texttt{http://localhost:16686} & \\
+    \midrule[0.2pt]
+    Grafana & \texttt{http://localhost:3000} & użytkownik: \texttt{admin}\newline hasło: \texttt{\$\{GRAFANA\_ADMIN\_PASSWORD\}}\\
+    \midrule[0.2pt]
+    Prometheus & \texttt{http://localhost:9095} & \\
+    \midrule[0.2pt]
+    Dozzle (logi) & \texttt{http://localhost:9999} & \\
     \bottomrule
   \end{tabularx}
 \end{table}
-
-\section{Korzystanie z~aplikacji}
-
-Aplikacji można używać:
-\begin{itemize}
-  \item przez \textbf{Swagger UI} (\texttt{https://localhost:8443/swagger-ui.html}), który
-    pozwala wywołać każdą operację REST z~przeglądarki. Przeglądarka musi zaufać
-    lokalnemu urzędowi certyfikacji (\texttt{docker/tls/certs/ca.crt});
-  \item przez kolekcję \textbf{Bruno}, opisaną w~rozdziale~\ref{ch:testowanie};
-  \item bezpośrednio przez gRPC, wywołując wybraną usługę na jej porcie.
-\end{itemize}

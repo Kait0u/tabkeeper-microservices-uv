@@ -7,9 +7,9 @@ z~przygotowanym scenariuszem pełnego przepływu.
 \section{Testy automatyczne}
 
 Testy integracyjne korzystają z~biblioteki \textbf{Testcontainers}: na czas testu
-uruchamiany jest prawdziwy kontener PostgreSQL, więc sprawdzane są także migracje Flyway
-i~zapytania do bazy, a~nie tylko logika w~pamięci. Testy wymagają działającego Dockera.
-Tabela~\ref{tab:testy} zestawia testy; wszystkie 24 przechodzą.
+uruchamiany jest prawdziwy kontener PostgreSQL. Dzięki temu, oprócz logiki, sprawdzane są także
+migracje Flyway i~zapytania do~bazy; testy te wymagają działającego Dockera. Testy Bramy i~Notification Service to proste testy jednostkowe z~atrapami (Mockito).
+Tabela~\ref{tab:testy} zestawia testy. W~chwili pisania niniejszego raportu, wszystkie kończą się powodzeniem.
 
 \begin{table}[H]
   \centering
@@ -20,21 +20,19 @@ Tabela~\ref{tab:testy} zestawia testy; wszystkie 24 przechodzą.
     \toprule
     Moduł & Testów & Zakres \\
     \midrule
-    User Service & 14 & logowanie, rotacja i~unieważnianie tokenów odświeżania, wykrycie ponownego użycia
-      tokenu, równoległe odświeżanie (jeden zwycięzca), podrobiony token, wyłączone konto, wycofanie
-      zmian przy błędzie podpisu, logowanie przez gRPC; odczyt użytkownika; uruchomienie kontekstu \\
-    Expense Service & 6 & zapis wydatku z~numerem sekwencji, odrzucenie podziału o~błędnej
-      sumie, salda i~zaliczanie spłat metodą FIFO, scenariusz wyjazdu (kompensata długów,
-      FIFO i~wycofanie spłaty ponad dług); uruchomienie kontekstu \\
-    Group Service & 2 & sprawdzanie członkostwa właściciela; uruchomienie kontekstu \\
-    Brama, Notification & 2 & uruchomienie kontekstu aplikacji \\
+    User Service & 14 & logowanie, rotacja i~unieważnianie tokenów, współbieżne odświeżanie \\
+    Expense Service & 6 & zapis wydatku, salda, spłaty metodą FIFO, przykładowy scenariusz \\
+    Group Service & 2 & członkostwo właściciela \\
+    Brama API & 10 & odwzorowanie statusów gRPC na kody HTTP \\
+    Notification Service & 5 & wyszukiwanie kontaktów, adresaci e-maili \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-Najdokładniej sprawdzono najbardziej wrażliwe elementy: bezpieczeństwo tokenów
-i~algorytm sald. Pokrycie pozostałych elementów, np.\ pełnego cyklu zaproszeń
-czy uprawnień do zasobów, jest niewielkie i~uzupełnia je test ręczny.
+Każdy moduł ma też test uruchomienia kontekstu. Najdokładniej sprawdzono najbardziej
+istotne i~wrażliwe elementy: bezpieczeństwo tokenów i~algorytm sald. Przed wdrożeniem produkcyjnym
+należałoby zwiększyć pokrycie, jednakże zdecydowano się poczynić uproszczenie dydaktyczne,
+z~racji innego nacisku niniejszego projektu.
 
 \section{Kolekcja Bruno}
 
@@ -70,9 +68,9 @@ można powtarzać bez przygotowania danych. Kroki zestawia tabela~\ref{tab:workf
     5--7 & założenie grupy, wyszukanie Boba po e-mailu, zaproszenie & Alice \\
     8--10 & odczyt i~przyjęcie zaproszenia, sprawdzenie członkostwa & Bob \\
     11 & wydatek 100 USD zapłacony przez Alice, podział 60/40 & Alice \\
-    12--15 & odczyt wydatków i~salda początkowego (Bob winien 40 USD) & obaj \\
+    12--15 & odczyt wydatków i~salda początkowego (Bob winien 40 USD) & oboje \\
     16 & zgłoszenie spłaty 10 USD przez Boba & Bob \\
-    17--20 & odczyt spłat i~salda końcowego (30 USD) wraz z~podziałem na wydatek źródłowy & obaj \\
+    17--20 & odczyt spłat i~salda końcowego (30 USD) wraz z~podziałem na wydatek źródłowy & oboje \\
     21--22 & odświeżenie sesji obu użytkowników & każdy własny token \\
     23--24 & odczyt własnych profili nowymi tokenami & Alice, Bob \\
     25--26 & wylogowanie obu sesji & każdy własny token \\

@@ -18,19 +18,18 @@ whereas others (e.g. notifications) are asynchronous and event-driven.
 
 ## Build and run
 
-Prerequisites: Java 25, a locally installed Gradle, and Docker with Compose.
+Prerequisites: Java 25, a locally installed Gradle, Docker with Compose, and `openssl`.
 Run commands from the repository root.
 
 ```sh
 gradle build -x test
 ```
 
-Configure PostgreSQL and RabbitMQ credentials through the environment or an ignored
-`.env` file: `USER_DB_PASSWORD`, `GROUP_DB_PASSWORD`, `EXPENSE_DB_PASSWORD`,
-`RABBITMQ_PASSWORD`, `RABBITMQ_APP_PASSWORD`, and `GRAFANA_ADMIN_PASSWORD`. Provision the ignored broker definitions
-as described in [RabbitMQ setup](docker/rabbitmq/README.md).
+Copy [`.env.example`](.env.example) to `.env` (ignored by Git) and fill in every value; the file
+explains what each variable holds and how to generate it. Provision the ignored broker
+definitions as described in [RabbitMQ setup](docker/rabbitmq/README.md).
 
-User Service now also requires the signing secret described below. The gateway serves HTTPS,
+User Service requires the signing secret described below. The gateway serves HTTPS,
 so create its certificates once per checkout (see [HTTPS](docs/https.md)):
 
 ```sh
