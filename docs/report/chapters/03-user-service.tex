@@ -51,9 +51,9 @@ i~dla nieistniejącego konta jest identyczna, a~dla nieistniejącego konta wykon
 porównanie ze skrótem zastępczym, co utrudnia ustalenie, czy adres ma konto (także przez
 pomiar czasu odpowiedzi). Hasła są ograniczone do 72 bajtów, bo tyle przetwarza BCrypt.
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
   \centering
-  \includegraphics[width=\linewidth,height=0.5\textheight,keepaspectratio]{user-logowanie}
+  \includegraphics[width=0.58\linewidth]{user-logowanie}
   \caption{Algorytm logowania.}
   \label{fig:user-logowanie}
 \end{figure}
@@ -67,15 +67,16 @@ blokowana na czas operacji (\texttt{SELECT ... FOR UPDATE}), więc dwa równoleg
 odświeżenia tym samym tokenem nie mogą oba się powieść. Unieważnienie jest zatwierdzane mimo
 odrzucenia żądania.
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
   \centering
-  \includegraphics[width=\linewidth,height=0.5\textheight,keepaspectratio]{user-odswiezanie}
+  \includegraphics[width=0.8\linewidth]{user-odswiezanie}
   \caption{Algorytm odświeżania tokenów z~rotacją.}
   \label{fig:user-odswiezanie}
 \end{figure}
 
-\subsection{Tokeny usługowe}
+\subsection{Tokeny usług}
 
-Klient usługowy (Expense lub Notification Service) przedstawia identyfikator i~sekret,
+Klient-usługa (Expense lub Notification Service) przedstawia identyfikator i~sekret,
 których skróty są w~konfiguracji, i~dostaje krótkotrwały token JWT z~tożsamością usługi.
-Wywołujący nie wybiera uprawnień: wynikają one wyłącznie ze zweryfikowanej tożsamości.
+Kwestia uprawnień jest realizowana na poziomie usług - usługa X wie, jakie żądania wolno
+doń wysłać usługdze Y, a~także do~których należy nie dopuścić.

@@ -1,23 +1,18 @@
 @startuml
 !include include/style.puml
-skinparam wrapWidth 400
-skinparam maxMessageSize 400
-skinparam ActivityFontSize 12
+skinparam wrapWidth 170
+skinparam maxMessageSize 170
+skinparam ActivityFontSize 14
 
 start
 :Odebranie adresu e-mail i hasła;
-if (Dane niepuste, hasło do 72 bajtów?) then (nie)
-  :Odrzucenie: nieprawidłowe dane logowania;
+if (Dane poprawne, konto aktywne,\nhasło zgodne ze skrótem?) then (tak)
+  :Utworzenie sesji odświeżania (7 dni);
+  :Wystawienie JWT (15 min)\ni tokenu odświeżania;
+  :Zwrócenie obu tokenów;
+  stop
+else (nie)
+  :Odrzucenie:\nnieprawidłowe dane;
   stop
 endif
-:Wyszukanie użytkownika po adresie (bez rozróżniania wielkości liter);
-:Porównanie hasła ze skrótem BCrypt\n(dla nieznanego konta: skrót zastępczy);
-if (Hasło zgodne, konto istnieje i jest aktywne?) then (nie)
-  :Odrzucenie: nieprawidłowe dane logowania;
-  stop
-endif
-:Utworzenie sesji odświeżania (ważna 7 dni);
-:Wystawienie tokenu dostępu JWT (15 min)\ni tokenu odświeżania (zapis skrótu SHA-256);
-:Zwrócenie obu tokenów;
-stop
 @enduml

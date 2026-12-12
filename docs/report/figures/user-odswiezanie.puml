@@ -1,27 +1,24 @@
 @startuml
 !include include/style.puml
-skinparam wrapWidth 400
-skinparam maxMessageSize 400
-skinparam ActivityFontSize 12
+skinparam wrapWidth 170
+skinparam maxMessageSize 170
+skinparam ActivityFontSize 14
 
 start
 :Odebranie tokenu odświeżania;
-if (Długość poprawna i skrót znaleziony?) then (nie)
+if (Skrót tokenu znaleziony?) then (nie)
   :Odrzucenie;
   stop
+else (tak)
+  :Zablokowanie sesji\n(FOR UPDATE);
+  if (Token zużyty, sesja\nnieaktywna lub konto\nwyłączone?) then (tak)
+    :Unieważnienie całej sesji;
+    :Odrzucenie;
+    stop
+  else (nie)
+    :Zużycie tokenu;
+    :Nowa para tokenów;
+    stop
+  endif
 endif
-:Zablokowanie sesji (SELECT ... FOR UPDATE);
-if (Token już zużyty lub sesja nieaktywna?) then (tak)
-  :Unieważnienie całej sesji\n(zmiana zatwierdzona mimo odrzucenia);
-  :Odrzucenie;
-  stop
-endif
-if (Konto istnieje i jest aktywne?) then (nie)
-  :Unieważnienie sesji i odrzucenie;
-  stop
-endif
-:Oznaczenie tokenu jako zużytego;
-:Wystawienie nowego tokenu dostępu\ni nowego tokenu odświeżania;
-:Zwrócenie obu tokenów;
-stop
 @enduml
