@@ -1,9 +1,8 @@
 \reportchapter{Testowanie}
 \label{ch:testowanie}
 
-Aplikację testowano na dwa sposoby: testami automatycznymi uruchamianymi poleceniem
-\texttt{gradle test} oraz ręcznie, za pomocą kolekcji Bruno z~przygotowanym scenariuszem
-pełnego przepływu.
+Aplikację testują testy automatyczne (\texttt{gradle test}) oraz, ręcznie, kolekcja Bruno
+z~przygotowanym scenariuszem pełnego przepływu.
 
 \section{Testy automatyczne}
 
@@ -66,22 +65,19 @@ można powtarzać bez przygotowania danych. Kroki zestawia tabela~\ref{tab:workf
     \toprule
     Kroki & Działanie & Użytkownik \\
     \midrule
-    1--2 & rejestracja Alicji i~Bartka & bez logowania \\
+    1--2 & rejestracja Alice i~Boba & bez logowania \\
     3--4 & osobne logowanie obu & każdy własne dane \\
-    5--7 & założenie grupy, wyszukanie Bartka po e-mailu, zaproszenie & Alicja \\
-    8--10 & odczyt i~przyjęcie zaproszenia, sprawdzenie członkostwa & Bartek \\
-    11 & wydatek 100 USD zapłacony przez Alicję, podział 60/40 & Alicja \\
-    12--15 & odczyt wydatków i~salda początkowego (Bartek winien 40 USD) & obaj \\
-    16 & zgłoszenie spłaty 10 USD przez Bartka & Bartek \\
+    5--7 & założenie grupy, wyszukanie Boba po e-mailu, zaproszenie & Alice \\
+    8--10 & odczyt i~przyjęcie zaproszenia, sprawdzenie członkostwa & Bob \\
+    11 & wydatek 100 USD zapłacony przez Alice, podział 60/40 & Alice \\
+    12--15 & odczyt wydatków i~salda początkowego (Bob winien 40 USD) & obaj \\
+    16 & zgłoszenie spłaty 10 USD przez Boba & Bob \\
     17--20 & odczyt spłat i~salda końcowego (30 USD) wraz z~podziałem na wydatek źródłowy & obaj \\
     21--22 & odświeżenie sesji obu użytkowników & każdy własny token \\
-    23--24 & odczyt własnych profili nowymi tokenami & Alicja, Bartek \\
+    23--24 & odczyt własnych profili nowymi tokenami & Alice, Bob \\
     25--26 & wylogowanie obu sesji & każdy własny token \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-Scenariusz obejmuje wszystkie usługi, a~jego przebieg można obserwować w~narzędziach
-opisanych w~rozdziale~\ref{ch:dobrowolne}: w~Mailpit widać wysłane powiadomienia, w~Jaegerze
-ślady żądań, a~w~Grafanie ruch i~metryki. Każdy krok jawnie wskazuje, jakim użytkownikiem
-jest wykonywany, więc scenariusz sprawdza także podział ról.
+Przebieg scenariusza widać w~Mailpit (powiadomienia), Jaegerze (ślady) i~Grafanie (metryki).

@@ -1,17 +1,9 @@
 \reportchapter{Group Service}
 \label{ch:group}
 
-Group Service przechowuje grupy, ich członków i~zaproszenia. Jest też źródłem prawdy
-o~składzie grupy: Expense Service pyta tę usługę przy każdym zapisie, kto należy do grupy.
-
-\section{Odpowiedzialność usługi}
-
-\begin{itemize}
-  \item tworzenie grup (nazwa, waluta, właściciel) i~odczyt ich danych;
-  \item lista grup użytkownika oraz sprawdzanie członkostwa;
-  \item zapraszanie użytkowników do grupy i~przyjmowanie zaproszeń;
-  \item publikowanie zdarzeń \texttt{groupinvite.created} i~\texttt{groupinvite.accepted}.
-\end{itemize}
+Group Service przechowuje grupy, ich członków i~zaproszenia oraz jest źródłem prawdy
+o~składzie grupy: Expense Service pyta go przy każdym zapisie, kto należy do grupy.
+Usługa publikuje zdarzenia \texttt{groupinvite.created} i~\texttt{groupinvite.accepted}.
 
 \section{Model danych}
 
@@ -22,18 +14,12 @@ o~składzie grupy: Expense Service pyta tę usługę przy każdym zapisie, kto n
   \label{fig:model-group}
 \end{figure}
 
-Rysunek~\ref{fig:model-group} przedstawia trzy tabele. Identyfikatory użytkowników
-(\texttt{created\_by}, \texttt{user\_id}, \texttt{invited\_user}) nie są kluczami obcymi,
-ponieważ użytkownicy należą do bazy innej usługi.
-\begin{itemize}
-  \item \texttt{groups} - grupa z~walutą (kod trzyliterowy, kontrolowany ograniczeniem)
-    i~unikalną parą (nazwa, twórca): ten sam użytkownik nie założy dwóch grup o~tej samej nazwie;
-  \item \texttt{group\_memberships} - członkostwo z~rolą \texttt{OWNER} lub \texttt{MEMBER};
-    indeks po \texttt{user\_id} przyspiesza listę grup użytkownika;
-  \item \texttt{group\_invitations} - zaproszenie ze stanem. Częściowy indeks unikalny
-    \texttt{(group\_id, invited\_user) WHERE status = 'PENDING'} gwarantuje, że ten sam
-    użytkownik nie ma dwóch oczekujących zaproszeń do jednej grupy.
-\end{itemize}
+Identyfikatory użytkowników na rysunku~\ref{fig:model-group} nie są kluczami obcymi, bo
+użytkownicy należą do bazy innej usługi. Para (nazwa, twórca) jest unikalna, więc nikt nie
+założy dwóch grup o~tej samej nazwie. Częściowy indeks unikalny
+\texttt{(group\_id, invited\_user) WHERE status = 'PENDING'} gwarantuje, że użytkownik nie
+ma dwóch oczekujących zaproszeń do jednej grupy. Waluta grupy jest ustalana przy
+tworzeniu i~niezmienna (kod trzyliterowy).
 
 \section{Interfejs usługi}
 
@@ -57,33 +43,21 @@ ponieważ użytkownicy należą do bazy innej usługi.
   \end{tabularx}
 \end{table}
 
-Tożsamość pochodzi zawsze z~zweryfikowanego tokenu, a~nie z~treści żądania. Kontrola
-uprawnień jest zebrana w~jednej klasie (wymagane członkostwo albo własność grupy),
-a~naruszenie kończy się odmową dostępu.
-
 \section{Cykl życia zaproszenia}
 
-Właściciel zaprasza użytkownika, wskazując jego identyfikator. Adres e-mail zamienia
-na identyfikator wcześniej klient, wywołując przez bramę operację \texttt{FindUserByEmail}
-z~User Service; zwraca ona tylko identyfikator i~nazwę wyświetlaną. Group Service odrzuca
-zaproszenie osoby, która już jest członkiem, oraz zaproszenie, gdy już istnieje oczekujące
-(odpowiednio błędy \texttt{AlreadyAMember} i~\texttt{AlreadyInvited}). Zaproszenie powstaje w~stanie
-\texttt{PENDING} i~wywołuje zdarzenie \texttt{groupinvite.created}. Przyjęcie przez zaproszonego
-zmienia stan na \texttt{ACCEPTED}, zapisuje czas odpowiedzi, dodaje członkostwo i~publikuje
-\texttt{groupinvite.accepted}. Dwie ostatnie zmiany wykonywane są w~jednej transakcji.
+Właściciel zaprasza użytkownika, wskazując jego identyfikator. Adres e-mail zamienia na
+identyfikator wcześniej klient, wywołując przez bramę \texttt{FindUserByEmail}
+z~User Service (zwraca tylko identyfikator i~nazwę wyświetlaną). Group Service odrzuca
+zaproszenie osoby, która już jest członkiem, oraz duplikat oczekującego zaproszenia.
+Zaproszenie powstaje w~stanie \texttt{PENDING} i~wywołuje \texttt{groupinvite.created}.
+Przyjęcie zmienia stan na \texttt{ACCEPTED}, zapisuje czas odpowiedzi i~dodaje członkostwo
+w~jednej transakcji, po czym publikowane jest \texttt{groupinvite.accepted}
+(rysunek~\ref{fig:group-stany}). Stany \texttt{DECLINED} i~\texttt{REVOKED} istnieją
+w~schemacie i~kontrakcie, ale żadna operacja ich jeszcze nie ustawia.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.7\linewidth]{group-zaproszenie-stany}
+  \includegraphics[width=0.6\linewidth]{group-zaproszenie-stany}
   \caption{Stany zaproszenia do grupy.}
   \label{fig:group-stany}
 \end{figure}
-
-Schemat bazy i~kontrakt przewidują także stany \texttt{DECLINED} i~\texttt{REVOKED}
-(odrzucenie i~wycofanie), ale żadna operacja ich jeszcze nie ustawia. Opisano to w~rozdziale~\ref{ch:rozwoj}
-jako kierunek rozwoju.
-
-\section{Waluta grupy}
-
-Każda grupa ma jedną walutę, nadawaną przy tworzeniu i~niezmienną. Expense Service odrzuca
-wydatki i~spłaty w~innej walucie, a~więc salda grupy nie wymagają przeliczeń.

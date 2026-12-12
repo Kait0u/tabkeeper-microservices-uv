@@ -1,18 +1,16 @@
 \reportchapter{Notification Service}
 \label{ch:notification}
 
-Notification Service nie ma interfejsu wywoływanego przez klientów ani własnej bazy.
-Nasłuchuje zdarzeń publikowanych przez pozostałe usługi i~wysyła w~odpowiedzi wiadomości
-e-mail. Dzięki temu pozostałe usługi nie czekają na pocztę, a~awaria serwera SMTP nie
-wpływa na zapis wydatku czy zaproszenia.
+Notification Service nie ma interfejsu dla klientów ani własnej bazy. Nasłuchuje zdarzeń
+publikowanych przez pozostałe usługi i~wysyła w~odpowiedzi e-maile, więc tamte usługi nie
+czekają na pocztę, a~awaria serwera SMTP nie wpływa na zapis wydatku czy zaproszenia.
 
 \section{Zdarzenia i~kolejki}
 
-Producenci publikują zdarzenia w~formacie JSON do wymiany \texttt{tabkeeper.events}
-(typ \emph{topic}). Każdy typ zdarzenia ma własną, trwałą kolejkę o~nazwie równej
-kluczowi routingu (tabela~\ref{tab:notif-zdarzenia}). Kolejki i~uprawnienia są zdefiniowane
-w~pliku definicji RabbitMQ ładowanym przy starcie brokera. Aplikacja ma w~brokerze
-konto tylko z~prawem zapisu do tej wymiany i~odczytu tych pięciu kolejek.
+Producenci publikują zdarzenia JSON do wymiany \texttt{tabkeeper.events} (typ \emph{topic}).
+Każdy typ ma własną, trwałą kolejkę o~nazwie równej kluczowi routingu
+(tabela~\ref{tab:notif-zdarzenia}). Kolejki i~uprawnienia definiuje plik ładowany przy
+starcie brokera; konto aplikacji może tylko publikować do tej wymiany i~czytać te pięć kolejek.
 
 \begin{table}[H]
   \centering
@@ -34,33 +32,9 @@ konto tylko z~prawem zapisu do tej wymiany i~odczytu tych pięciu kolejek.
 
 \section{Przetwarzanie zdarzenia}
 
-Obsługa każdego zdarzenia ma te same kroki: (1) odbiór komunikatu przez
-metodę oznaczoną \texttt{@RabbitListener}; (2) uzupełnienie danych potrzebnych
-w~wiadomości, ponieważ zdarzenie niesie tylko identyfikatory (nazwa i~adres użytkownika
-z~User Service, nazwa grupy z~Group Service, przez gRPC); (3) wypełnienie szablonu HTML;
-(4) wysłanie wiadomości przez SMTP.
-
-Zdarzenia zawierają identyfikatory, a~nie adresy e-mail. Dane osobowe nie krążą więc po
-kolejce, a~dane są zawsze świeże w~chwili wysyłki.
-
-\section{Szablony wiadomości}
-
-Treść tworzy silnik Thymeleaf na podstawie dziewięciu szablonów HTML,
-znajdujących się w~katalogu \texttt{templates/mail}. Osobny szablon dla płacącego
-(przyrostek \texttt{-payer}) i~dla pozostałych uczestników pozwala użyć innych sformułowań. Wspólny komponent renderujący
-przyjmuje nazwę szablonu i~mapę zmiennych, a~wysyłkę realizuje interfejs
-\texttt{NotificationService}, który może mieć inne implementacje niż SMTP.
-
-\section{Pamięć podręczna}
-
-Te same użytkownicy i~ta sama grupa pojawiają się w~kolejnych zdarzeniach, więc
-wyniki wywołań gRPC są przechowywane krótko w~pamięci (Caffeine): dane kontaktowe
-użytkowników i~nazwy grup. Pamięci podręcznej nie używa się tam, gdzie nieaktualne dane
-zmieniłyby wynik operacji (np. sprawdzanie członkostwa w~Expense Service). Zob.
-rozdział~\ref{ch:dobrowolne}.
-
-\section{Poczta w~środowisku deweloperskim}
-
-Wiadomości trafiają do Mailpit, który przechwytuje pocztę i~pokazuje ją w~przeglądarce
-(port 8025). Test działania usługi polega więc na wykonaniu operacji w~API i~obejrzeniu
-wiadomości w~skrzynce Mailpit.
+Metoda oznaczona \texttt{@RabbitListener} odbiera zdarzenie, które niesie tylko
+identyfikatory. Brakujące dane (imię i~adres użytkownika z~User Service, nazwa grupy
+z~Group Service) pobierane są przez gRPC, a~wyniki buforowane krótko w~pamięci
+(sekcja~\ref{sec:cache}). Następnie silnik Thymeleaf wypełnia jeden z~dziewięciu szablonów
+HTML (osobny dla płacącego i~dla pozostałych uczestników), a~wiadomość trafia przez SMTP do
+Mailpit. Adresy e-mail nie krążą więc po kolejce, a~dane są aktualne w~chwili wysyłki.

@@ -1,32 +1,18 @@
 \reportchapter{Wprowadzenie i opis problemu}
 \label{ch:wprowadzenie}
 
-\section{Kontekst i cel projektu}
+\section{Cel projektu i opis problemu}
 
-Niniejszy dokument jest dokumentacją projektu zaliczeniowego z przedmiotu
-„Programowanie aplikacji internetowych opartych o~mikrousługi”. Zadanie polega na
-zaprojektowaniu, zaimplementowaniu i~uruchomieniu aplikacji zbudowanej w~architekturze
-mikrousługowej oraz na wykazaniu, że jej elementy - samodzielne usługi, komunikacja
-między nimi oraz infrastruktura pomocnicza - współpracują ze~sobą w~spójny sposób.
+Dokument opisuje projekt zaliczeniowy z~przedmiotu „Programowanie aplikacji internetowych
+opartych o~mikrousługi”. Wytyczne dopuszczają własny temat zamiast platformy handlu
+elektronicznego, więc zrealizowano \textbf{Tabkeeper}: aplikację do rozliczania wspólnych
+wydatków w~grupach osób.
 
-Wytyczne do przedmiotu dopuszczają zaproponowanie własnego tematu zamiast przykładowej
-platformy handlu elektronicznego. W~ramach projektu wybrano aplikację o~nazwie
-\textbf{Tabkeeper}, służącą do rozliczania wspólnych wydatków w~grupach osób.
-
-\section{Opis problemu}
-
-Wspólne wyjścia i~wyjazdy są tym przyjemniejsze, im więcej wspólnie się robi: posiłków,
-napojów czy atrakcji. Matematycznie robią się jednak uciążliwe w~chwili rozliczenia.
-Nietrudno stracić rachubę, kto komu i~ile jest winien, a~problem komplikuje się, gdy
-rachunków było kilka i~płaciło za nie kilka różnych osób. Częstym skutkiem jest albo
-wielokrotne, wzajemne przelewanie niewielkich kwot, albo rezygnacja z~dokładnego
-rozliczenia.
-
-Tabkeeper rozwiązuje ten problem. Aplikacja pozwala zapisywać wydatki grupy, a~każdy
-uczestnik widzi w~każdej chwili, komu jest dłużny i~ile oraz kto dłuży jemu i~ile.
-Użytkownicy zakładają grupy, zapraszają do nich innych, rejestrują wydatki wraz z~podziałem
-kosztów między uczestników oraz spłaty długów, a~o~najważniejszych zdarzeniach są
-powiadamiani wiadomością e-mail.
+Przy kilku wspólnych rachunkach opłacanych przez różne osoby łatwo stracić rachubę, kto komu
+i~ile jest winien. Skutkiem są wzajemne przelewy drobnych kwot albo rezygnacja z~dokładnego
+rozliczenia. Tabkeeper zapisuje wydatki i~spłaty grupy i~w~każdej chwili pokazuje, kto komu
+jest dłużny. Użytkownicy zakładają grupy, zapraszają do nich innych, rejestrują wydatki
+z~podziałem kosztów oraz spłaty, a~o~zdarzeniach dostają powiadomienia e-mail.
 
 \section{Przykładowy scenariusz}
 \label{sec:scenariusz}
@@ -82,63 +68,23 @@ zgadza się z~bilansem jego udziałów (32 USD) pomniejszonym o~to, co sam zapł
 \section{Przyjęte zasady rozliczania}
 \label{sec:zasady}
 
-Dla uproszczenia przyjęto następujące zasady, które są konsekwentnie stosowane
-w~implementacji (szczegóły algorytmów opisano w~rozdziale~\ref{ch:expense}):
+Poniższe zasady są stosowane w~implementacji (algorytmy opisano w~rozdziale~\ref{ch:expense}):
 
 \begin{itemize}
-  \item \textbf{Kompensacja zobowiązań wzajemnych.} Rejestrując wydatek, system najpierw
-    pomniejsza istniejące zobowiązanie w~przeciwnym kierunku i~dopiero nadwyżka tworzy
-    nowy dług. W~ten sposób dwie osoby nigdy nie są jednocześnie swoimi dłużnikami.
-  \item \textbf{Rozliczanie metodą FIFO.} Każda zarejestrowana spłata zalicza się na
-    poczet długów od najstarszego do najnowszego.
-  \item \textbf{Salda w~obrębie grupy.} Każda grupa jest rozliczana niezależnie. Użytkownik
-    widzi swoje zobowiązania i~należności osobno dla każdej grupy, do której należy,
-    a~obliczenia uwzględniają kolejność FIFO.
-  \item \textbf{Dokładne kwoty.} Wartości pieniężne są liczbami dziesiętnymi o~stałej
-    precyzji, a~nie liczbami zmiennoprzecinkowymi, a~każda grupa rozlicza się w~jednej
-    walucie ustalonej przy jej utworzeniu.
+  \item \textbf{Kompensacja.} Nowy wydatek najpierw pomniejsza istniejący dług w~przeciwnym
+    kierunku, a~dopiero nadwyżka tworzy nowy. Dwie osoby nigdy nie są więc jednocześnie
+    swoimi dłużnikami.
+  \item \textbf{FIFO.} Spłata zalicza się na poczet długów od najstarszego do najnowszego.
+  \item \textbf{Grupa jako granica rozliczeń.} Każda grupa ma jedną walutę, ustaloną przy
+    jej utworzeniu, i~jest rozliczana niezależnie od pozostałych.
+  \item \textbf{Dokładne kwoty.} Kwoty są liczbami dziesiętnymi o~stałej precyzji,
+    a~nie zmiennoprzecinkowymi.
 \end{itemize}
 
 \section{Zakres funkcjonalny}
 
-Zaimplementowana aplikacja obejmuje:
-
-\begin{itemize}
-  \item rejestrację użytkowników, logowanie oraz uwierzytelnianie oparte na tokenach JWT;
-  \item zakładanie grup i~zapraszanie do nich użytkowników; zaproszenie może przyjąć
-    wyłącznie zaproszona osoba;
-  \item rejestrowanie wydatków wraz z~podziałem kosztów między uczestników grupy;
-  \item rejestrowanie spłat długów;
-  \item prezentację sald oraz historii wydatków i~spłat użytkownika w~grupie;
-  \item powiadomienia e-mail o~założeniu konta, zaproszeniu do grupy, przyjęciu
-    zaproszenia, nowym wydatku i~dokonanej spłacie.
-\end{itemize}
-
-\section{Założenia projektowe}
-
-Aplikację zrealizowano jako zbiór niezależnych usług: cztery mikrousługi o~jasno
-rozdzielonej odpowiedzialności (użytkownicy, grupy, wydatki, powiadomienia) oraz bramę,
-która stanowi jedyny publiczny punkt wejścia. Usługi odpytują się nawzajem
-synchronicznie (gRPC) tam, gdzie potrzebują natychmiastowej odpowiedzi, a~informują się
-o~zdarzeniach asynchronicznie (RabbitMQ) tam, gdzie nadawca nie musi czekać na odbiorcę.
-Każda usługa przechowująca dane ma własną bazę PostgreSQL. Całość uruchamia się
-w~kontenerach Docker przy użyciu Docker Compose. Architekturę opisano w~rozdziale
-\ref{ch:architektura}.
-
-\section{Układ dokumentu}
-
-Dokument ma następującą strukturę:
-
-\begin{itemize}
-  \item rozdział~\ref{ch:architektura} przedstawia architekturę systemu, jego
-    infrastrukturę i~typowe przepływy żądań;
-  \item rozdziały \ref{ch:user}--\ref{ch:notification} opisują kolejno cztery mikrousługi:
-    model danych, odpowiedzialność, interfejs i~kluczowe algorytmy; najobszerniej opisano
-    Expense Service (rozdział~\ref{ch:expense}), w~którym obliczane są salda;
-  \item rozdział~\ref{ch:brama} opisuje bramę API i~publiczny interfejs REST;
-  \item rozdział~\ref{ch:uzytkowanie} wyjaśnia, jak uruchomić i~używać aplikacji, a~rozdział~\ref{ch:testowanie} opisuje jej testowanie;
-  \item rozdział~\ref{ch:dobrowolne} omawia zrealizowane elementy dobrowolne;
-  \item rozdział~\ref{ch:rozwoj} wskazuje kierunki dalszego rozwoju;
-  \item rozdział~\ref{ch:wymagania} zestawia realizację wymagań przedmiotu;
-  \item dodatek~\ref{ch:technologie} zawiera indeks użytych technologii.
-\end{itemize}
+Aplikacja obejmuje: rejestrację, logowanie i~uwierzytelnianie tokenami JWT; zakładanie grup
+i~zapraszanie do nich (zaproszenie przyjmuje tylko zaproszona osoba); rejestrowanie wydatków
+z~podziałem kosztów i~spłat długów; prezentację sald oraz historii wydatków i~spłat;
+powiadomienia e-mail o~założeniu konta, zaproszeniu i~jego przyjęciu, nowym wydatku
+i~spłacie.

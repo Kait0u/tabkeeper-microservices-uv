@@ -41,11 +41,8 @@ z~instrukcją laboratoryjną: elementy 1--6 są obowiązkowe, 7--17 dobrowolne.
     (rozliczanie wydatków grupowych), na co zadanie pozwala.
   \item \textbf{Brama} - zamiast Spring Cloud Gateway własna brama oparta na kontrolerach Spring Boot,
     ponieważ wymagane jest mapowanie JSON na gRPC (rozdział~\ref{ch:brama}).
-  \item \textbf{Baza danych} - PostgreSQL zamiast H2, aby testować na prawdziwej bazie.
+  \item \textbf{Baza danych} - PostgreSQL zamiast H2.
   \item \textbf{Wdrażanie} - Docker Compose zamiast Kubernetes.
   \item \textbf{Operacje CRUD} - nie każdy zasób ma pełny zestaw operacji; np.\ użytkownik
-    może być utworzony i~odczytany, ale nie zmieniony ani usunięty. Zakres operacji
-    wynika z~potrzeb aplikacji.
-  \item \textbf{Zakres częściowy} - w~elementach 9, 13, 16 i~17 zrealizowano tylko część
-    omawianych w~instrukcji mechanizmów, co opisano w~rozdziałach wskazanych w~tabeli.
+    może być utworzony i~odczytany, ale nie zmieniony ani usunięty.
 \end{itemize}

@@ -1,26 +1,24 @@
 @startuml
 !include include/style.puml
-left to right direction
+skinparam wrapWidth 300
+skinparam maxMessageSize 300
 skinparam componentStyle rectangle
+skinparam nodesep 25
+skinparam ranksep 45
 
-rectangle "Brama API\ni cztery mikrousługi" as APP
+rectangle "Brama API i cztery mikrousługi" as APP
 
-rectangle "Rejestr i konfiguracja" {
-  component "Eureka\nrejestr usług :8761" as EU
-  component "Config Server\n:8888, sieć wewnętrzna" as CS
-}
+component "Eureka\nrejestr usług :8761" as EU
+component "Config Server\n:8888, sieć wewnętrzna" as CS
+component "Jaeger\nślady :16686" as JA
+component "Prometheus\nmetryki :9095" as PR
+component "Dozzle\nlogi :9999" as DZ
+component "Grafana\npulpit :3000" as GR
 
-rectangle "Obserwowalność" {
-  component "Jaeger\nślady :16686" as JA
-  component "Prometheus\nmetryki :9095" as PR
-  component "Grafana\npulpit :3000" as GR
-  component "Dozzle\nlogi :9999" as DZ
-}
-
-APP ..> EU : rejestracja,\npobieranie rejestru
-APP ..> CS : konfiguracja\nprzy starcie
-APP ..> JA : ślady (OTLP)
-APP ..> PR : metryki (OTLP)
+APP ..> EU : rejestracja
+APP ..> CS : konfiguracja
+APP ..> JA : ślady
+APP ..> PR : metryki
+APP ..> DZ : logi
 GR --> PR : zapytania
-DZ --> APP : logi kontenerów\n(Docker)
 @enduml

@@ -1,8 +1,7 @@
 \reportchapter{Uruchamianie i~użytkowanie}
 \label{ch:uzytkowanie}
 
-Pełna instrukcja budowania i~konfiguracji znajduje się w~pliku \texttt{README.MD}
-repozytorium. Tu podano jej najważniejsze elementy.
+Pełna instrukcja znajduje się w~pliku \texttt{README.MD} repozytorium.
 
 \section{Uruchamianie}
 
@@ -42,7 +41,7 @@ Po starcie dostępne są adresy z~tabeli~\ref{tab:adresy}.
 
 \section{Korzystanie z~aplikacji}
 
-Z~aplikacji można korzystać na trzy sposoby:
+Aplikacji można używać:
 \begin{itemize}
   \item przez \textbf{Swagger UI} (\texttt{https://localhost:8443/swagger-ui.html}), który
     pozwala wywołać każdą operację REST z~przeglądarki. Przeglądarka musi zaufać
@@ -50,8 +49,3 @@ Z~aplikacji można korzystać na trzy sposoby:
   \item przez kolekcję \textbf{Bruno}, opisaną w~rozdziale~\ref{ch:testowanie};
   \item bezpośrednio przez gRPC, wywołując wybraną usługę na jej porcie.
 \end{itemize}
-
-Typowy przebieg w~API: rejestracja i~logowanie, założenie grupy, zaproszenie
-drugiego użytkownika (po wyszukaniu go po adresie e-mail), zapis wydatku, odczyt sald
-i~zgłoszenie spłaty. Wiadomości wysłane przez system można obejrzeć w~Mailpit, a~przebieg
-żądania w~Jaegerze i~Grafanie (rozdział~\ref{ch:dobrowolne}).
