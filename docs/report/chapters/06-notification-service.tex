@@ -2,15 +2,15 @@
 \label{ch:notification}
 
 Notification Service nie ma interfejsu dla klientów ani własnej bazy. Nasłuchuje zdarzeń
-publikowanych przez pozostałe usługi i~wysyła w~odpowiedzi e-maile, więc tamte usługi nie
+publikowanych przez pozostałe usługi i~wysyła w~odpowiedzi e-maile. Tamte usługi nie
 czekają na pocztę, a~awaria serwera SMTP nie wpływa na zapis wydatku czy zaproszenia.
 
 \section{Zdarzenia i~kolejki}
 
-Producenci publikują zdarzenia JSON do tematu \texttt{tabkeeper.events}.
+Producenci publikują zdarzenia JSON do wymiany \texttt{tabkeeper.events}.
 Każdy typ zdarzenia ma własną, trwałą kolejkę o~nazwie równej kluczowi routingu
 (tabela~\ref{tab:notif-zdarzenia}). Kolejki i~uprawnienia definiuje plik ładowany przy
-starcie brokera; konto aplikacji może tylko publikować do tej wymiany i~czytać te pięć kolejek.
+starcie brokera. Konto aplikacji może tylko publikować do tej wymiany i~czytać te pięć kolejek.
 
 \begin{table}[H]
   \centering
@@ -34,10 +34,10 @@ starcie brokera; konto aplikacji może tylko publikować do tej wymiany i~czyta�
 
 Metoda oznaczona \texttt{@RabbitListener} odbiera zdarzenie, które niesie tylko
 identyfikatory. Brakujące dane (imię i~adres użytkownika z~User Service, nazwa grupy
-z~Group Service) pobierane są od odpowiednich mikrousług przez gRPC, a~wyniki buforowane krótko w~pamięci
-(sekcja~\ref{sec:cache}). Następnie silnik Thymeleaf wypełnia stosowne dla danego zdarzenia szablony,
+z~Group Service) pobierane są od odpowiednich usług przez gRPC, a~wyniki buforowane krótko w~pamięci.
+Następnie silnik Thymeleaf wypełnia stosowne dla danego zdarzenia szablony,
 a~wiadomość trafia przez SMTP do Mailpit, lokalnego serwera przechwytującego pocztę i~pokazującego ją w~przeglądarce.
-Adresy e-mail nie krążą więc po kolejce, a~dane są aktualne w~chwili wysyłki.
+Adresy e-mail nie krążą po kolejce, a~dane są aktualne w~chwili wysyłki.
 Zastosowanie Mailpit stanowi uproszczenie dydaktyczne, ale i jednocześnie jest to dobre narzędzie
 do~testowania wysyłania maili. Odkrywszy je, autor zamierza je wykorzystać także w~pracy zawodowej.
 

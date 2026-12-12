@@ -4,7 +4,7 @@ skinparam componentStyle rectangle
 skinparam nodesep 22
 skinparam ranksep 28
 
-' Cztery mikrousługi wyróżniono ciemniejszym tłem, grubą ramką i pogrubionym tekstem.
+' Cztery usługi wyróżniono ciemniejszym tłem, grubą ramką i pogrubionym tekstem.
 skinparam rectangle<<usluga>> {
   BackgroundColor #C8C8C8
   BorderColor #000000
@@ -17,7 +17,7 @@ actor "Klient" as Client
 
 rectangle "Brama API\nREST, HTTPS :8443" as GW
 
-rectangle "Mikrousługi domenowe" as DOMAIN {
+rectangle "Usługi domenowe" as DOMAIN {
   rectangle "User Service\ngRPC :9090" as US <<usluga>>
   rectangle "Group Service\ngRPC :9091" as GS <<usluga>>
   rectangle "Expense Service\ngRPC :9092" as ES <<usluga>>

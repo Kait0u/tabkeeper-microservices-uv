@@ -1,7 +1,7 @@
 \reportchapter{Expense Service}
 \label{ch:expense}
 
-Expense Service jest sercem aplikacji: przechowuje wydatki i~spłaty grup, oblicza na ich
+Expense Service przechowuje wydatki i~spłaty grup, oblicza na ich
 podstawie, kto komu i~ile jest winien, i~publikuje zdarzenia o~nowych wydatkach
 i~spłatach. Nie przechowuje danych o~użytkownikach ani o~składzie grup:
 przy każdym zapisie pyta o~nie Group Service przez gRPC, a~w~bazie trzyma jedynie
@@ -22,18 +22,16 @@ udziały, trzyliterowy kod waluty, różni spłacający i~odbiorca).
 
 \begin{itemize}
   \item \texttt{expense\_groups} - wiersz koordynacyjny grupy z~licznikiem
-    \texttt{next\_sequence}, służący też jako obiekt blokady
-    (sekcja~\ref{sec:expense-wspolbieznosc});
+    \texttt{next\_sequence}, służący też jako obiekt blokady.
   \item \texttt{sequence} - numer wspólny dla wydatków i~spłat grupy, unikalny w~jej obrębie.
-    Wyznacza kolejność zdarzeń;
+    Wyznacza kolejność zdarzeń.
   \item \texttt{reporting\_user\_id} - kto zgłosił spłatę. Może to być jedynie spłacający lub odbiorca.
 \end{itemize}
 
-Salda \textbf{nie są przechowywane}, tylko obliczane z~historii. Wyklucza to niezgodność
+Salda \textbf{nie są przechowywane}: usługa oblicza je z~historii. Wyklucza to niezgodność
 salda z~historią, a~spłaty można przypisywać do wydatków bez dodatkowych tabel. Ceną
 jest odczyt całej historii grupy przy każdym obliczeniu, co przy rozmiarach grup
-spotykanych w~aplikacji wystarcza. Podejście to zostało uznane za~wystarczające
-na~bieżące potrzeby aplikacji.
+spotykanych w~aplikacji wystarcza.
 
 \section{Interfejs usługi}
 
@@ -66,23 +64,23 @@ Wydatek może zapisać tylko jego płacący będący członkiem grupy, a~spłat�
 \label{sec:expense-salda}
 
 Rozliczenia opierają się na modelu \emph{długu skierowanego}. Dla każdej uporządkowanej pary
-(dłużnik, wierzyciel) usługa utrzymuje kolejkę \textbf{fragmentów długu}; fragment pamięta
+(dłużnik, wierzyciel) usługa utrzymuje kolejkę \textbf{fragmentów długu}. Fragment pamięta
 wydatek źródłowy, jego numer sekwencji i~pozostałą kwotę, a~saldo pary to suma pozostałych
 kwot. Każda grupa jest rozliczana niezależnie, w~jednej walucie ustalonej przy jej
 utworzeniu, a~kwoty są liczbami dziesiętnymi o~stałej precyzji. Wydatki i~spłaty łączy się
 w~jedną listę uporządkowaną według numeru sekwencji i~stosuje po kolei w~pustym stanie
-(rysunek~\ref{fig:expense-salda}); stan nie jest zapisywany między żądaniami, więc wynik
+(rysunek~\ref{fig:expense-salda}). Stan nie jest zapisywany między żądaniami, a~wynik
 zależy wyłącznie od historii.
 
 \textbf{Wydatek} tworzy zobowiązanie wobec płacącego na kwotę udziału każdego uczestnika
 (poza płacącym i~udziałami zerowymi), ale najpierw następuje \emph{kompensata}: jeśli
 płacący jest już winien temu uczestnikowi, udział pomniejsza ten dług, a~dopiero reszta
-tworzy nowy fragment. W~żadnej parze osób nie istnieją więc jednocześnie długi w~obu
-kierunkach; algorytm nie upraszcza natomiast cykli między trzema i~więcej osobami.
+tworzy nowy fragment. W~efekcie w~żadnej parze osób nie istnieją jednocześnie długi w~obu
+kierunkach. Algorytm nie upraszcza natomiast cykli między trzema i~więcej osobami.
 \textbf{Spłata} pomniejsza dług tylko w~swoim kierunku (spłacający $\to$ odbiorca),
 zawsze od najstarszych fragmentów (FIFO), i~nigdy nie tworzy długu odwrotnego: kwota
 większa niż dług jest błędem. Jej wynikiem jest lista par (wydatek źródłowy, zaliczona
-kwota), więc przypisania spłat do wydatków nie są zapisywane, tylko odtwarzane.
+kwota). Przypisania spłat do wydatków są odtwarzane z~historii i~nie są zapisywane.
 
 \begin{figure}[H]
   \centering
@@ -121,12 +119,12 @@ dług.
 \label{sec:expense-splata}
 
 Przy zapisie wydatku klient podaje podział kwoty jawnie, a~usługa wymaga, by suma udziałów
-równała się kwocie wydatku; udział płacącego oznacza jego własną część kosztu, udział zerowy
+równała się kwocie wydatku. Udział płacącego oznacza jego własną część kosztu, a~udział zerowy
 jest dopuszczalny. Po sprawdzeniu poprawności (waluta, kwoty, skład uczestników według
 Group Service) wydatek dostaje kolejny numer sekwencji grupy i~jest zapisywany, a~po
 zatwierdzeniu publikowane jest zdarzenie. Zapisy jednej grupy wykonywane są jeden po drugim,
 bo bez tego dwa równoległe żądania mogłyby nadać ten sam numer albo zaliczyć spłaty na
-ten sam dług; zapisy różnych grup nie wpływają na siebie.
+ten sam dług. Zapisy różnych grup nie wpływają na siebie.
 
 Zapis spłaty (rysunek~\ref{fig:expense-splata}) używa tego samego algorytmu: usługa odtwarza
 historię, dodaje nową spłatę i~sprawdza, czy cała kwota zmieściła się w~istniejącym długu,

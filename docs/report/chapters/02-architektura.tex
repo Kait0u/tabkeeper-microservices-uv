@@ -5,20 +5,20 @@
 Tabkeeper składa się z~niezależnych usług komunikujących się przez sieć
 (rysunek~\ref{fig:architektura}). Klient rozmawia wyłącznie z~\textbf{bramą API}, która
 przyjmuje żądania REST przez HTTPS, weryfikuje tokeny JWT i~tłumaczy je na wywołania gRPC.
-Zakres czterech mikrousług opisują rozdziały \ref{ch:user}--\ref{ch:notification}.
+Zakres czterech usług opisują rozdziały \ref{ch:user}--\ref{ch:notification}.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{architektura}
   \caption{Architektura systemu: usługi aplikacyjne, bazy danych, kolejka zdarzeń i~serwer
-    poczty. Cztery mikrousługi wyróżniono ciemnym tłem i~grubą ramką. Linia ciągła oznacza
+    poczty. Cztery usługi wyróżniono ciemnym tłem i~grubą ramką. Linia ciągła oznacza
     wywołanie synchroniczne, przerywana - zdarzenie asynchroniczne.}
   \label{fig:architektura}
 \end{figure}
 
 Usługi napisano w~Javie 25 ze Spring Boot 4 jako moduły jednego repozytorium Gradle, a~wspólny
 kod (kontrakty gRPC, biblioteka uwierzytelniania) trafia do modułów współdzielonych.
-Całość jest skonteneryzowana i uruchamia poleceniem Docker Compose.
+Całość jest skonteneryzowana i uruchamiana poleceniem Docker Compose.
 
 Każda usługa przechowująca dane ma własną bazę PostgreSQL, do której nikt inny nie sięga,
 a~jej strukturę tworzą migracje Flyway uruchamiane przy starcie. Dane innej usługi pobiera się
@@ -36,9 +36,9 @@ nie musi na nią czekać. Klient zewnętrzny widzi tylko REST wystawiany przez b
 \subsection{gRPC}
 
 Usługi wywołują się przez gRPC. Kontrakty zapisano w~plikach \texttt{.proto} wspólnych dla
-obu stron, z~których generowany jest kod Java, więc oba końce używają tych samych, silnie
-typowanych komunikatów. Adresy usług nie są zapisane na stałe: wywołujący pytają o~nie
-rejestr Eureka (sekcja~\ref{sec:infrastruktura}). Tabela~\ref{tab:wywolania} pokazuje, kto
+obu stron. Z~nich generowany jest kod Java, dzięki czemu oba końce używają tych samych,
+silnie typowanych komunikatów. Adresy usług nie są zapisane na stałe: wywołujący pytają o~nie
+rejestr Eureka. Tabela~\ref{tab:wywolania} pokazuje, kto
 kogo wywołuje.
 
 \begin{table}[H]
@@ -54,13 +54,13 @@ kogo wywołuje.
     Expense Service & Group Service & sprawdzenie członków i~waluty grupy przed zapisem wydatku \\
     Notification Service & Group Service & pobranie nazwy grupy do treści e-maila \\
     Notification Service & User Service & pobranie imienia i~adresu e-mail adresata \\
-    Expense i~Notification & User Service & uzyskanie tokenu maszynowego \\
+    Expense i~Notification & User Service & uzyskanie tokenu usługowego \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-Usługa wywołująca inną w~imieniu systemu, a~nie użytkownika, uwierzytelnia się krótkotrwałym
-\emph{tokenem maszynowym} wydawanym przez User Service. Odbiorca decyduje, które metody wolno
+Usługa wywołująca inną z~własnej inicjatywy uwierzytelnia się krótkotrwałym
+\emph{tokenem usługowym} wydawanym przez User Service. Odbiorca decyduje, które metody wolno
 jej wywołać (sekcja~\ref{sec:uwierzytelnianie}).
 
 \subsection{Zdarzenia w~RabbitMQ}
@@ -87,9 +87,9 @@ w~tle.
 \end{figure}
 
 Brama weryfikuje token i~przekazuje go dalej, a~Expense Service sprawdza go ponownie:
-każda usługa weryfikuje tożsamość samodzielnie. Group Service jest pytany tokenem maszynowym,
+każda usługa weryfikuje tożsamość samodzielnie. Group Service jest pytany tokenem usługowym,
 bo to wywołanie wykonuje sama usługa. Zapis odbywa się w~jednej transakcji z~blokadą wiersza
-grupy (sekcja~\ref{sec:expense-wspolbieznosc}), a~zdarzenie jest publikowane po jej zatwierdzeniu.
+grupy, a~zdarzenie jest publikowane po jej zatwierdzeniu.
 
 \begin{figure}[H]
   \centering
@@ -119,22 +119,21 @@ kontenerów). Ich działanie opisano w~sekcji~\ref{sec:dobrowolne}.
 \end{figure}
 
 \newpage
-Eureka (rysunek~\ref{fig:eureka}) jest rzeczywistym źródłem adresów dla wywołań gRPC. Każda
+Eureka (rysunek~\ref{fig:eureka}) jest źródłem adresów dla wywołań gRPC. Każda
 usługa rejestruje się w~niej razem z~numerem swojego portu gRPC, a~wywołujący nie zna adresu
 z~góry. Zamiast tego każdy klient ma \emph{uchwyt} (\texttt{GrpcStubHolder}): obiekt
 przechowujący bieżący kanał gRPC i~klienta (\emph{stub}), który potrafi je wymienić w~locie.
 Co 5~sekund zadanie okresowe pyta Eurekę o~instancje docelowej usługi i~porównuje ich adres
 z~obecnym. Dopiero gdy adres się zmienił, buduje nowy kanał, publikuje go atomowo i~łagodnie
 zamyka poprzedni, dając trwającym wywołaniom do 10~sekund na zakończenie. Kod biznesowy bierze
-stub z~uchwytu przy każdym wywołaniu, więc nie wie o~żadnej wymianie.
+stub z~uchwytu przy każdym wywołaniu i~nie wie o~żadnej wymianie.
 
-Uchwyt startuje z~kanałem zastępczym, za którym nie ma serwera, więc wywołanie przed
-odkryciem adresu kończy się statusem \texttt{UNAVAILABLE} (brama zwraca 503), a~nie
-wyjątkiem. Brak instancji w~rejestrze nie zrywa istniejącego połączenia, a~zamknięcie aplikacji
+Uchwyt startuje z~kanałem zastępczym, za którym nie ma serwera: wywołanie przed
+odkryciem adresu kończy się statusem \texttt{UNAVAILABLE} (brama zwraca 503) zamiast
+wyjątku. Brak instancji w~rejestrze nie zrywa istniejącego połączenia, a~zamknięcie aplikacji
 zamyka kanał. W~systemie jest sześć takich uchwytów, po jednym dla każdej pary wywołujący
 i~usługa: brama do User, Group i~Expense Service, Expense do Group oraz Notification do User
-i~Group. Uchwyt wybiera pierwszą zwróconą instancję, więc sam nie rozkłada obciążenia
-(sekcja~\ref{sec:rozwoj}).
+i~Group. Uchwyt wybiera pierwszą zwróconą instancję i~sam nie rozkłada obciążenia.
 
 \begin{figure}[H]
   \centering

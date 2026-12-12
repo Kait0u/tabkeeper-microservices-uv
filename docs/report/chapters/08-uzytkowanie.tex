@@ -4,23 +4,23 @@
 Wymagane są Java 25, Gradle i~Docker z~Compose. Z~katalogu głównego repozytorium:
 
 \begin{enumerate}
-  \item \texttt{gradle build -x test} - zbudowanie aplikacji (obrazy kopiują gotowe pliki JAR);
-  \item skopiowanie \texttt{.env.example} do \texttt{.env} i~uzupełnienie wartości; plik opisuje
-    każdą zmienną, w~tym sposób generowania sekretów i~skrótów SHA-256;
+  \item \texttt{gradle build -x test} - zbudowanie aplikacji (obrazy kopiują gotowe pliki JAR).
+  \item skopiowanie \texttt{.env.example} do \texttt{.env} i~uzupełnienie wartości. Plik opisuje
+    każdą zmienną, w~tym sposób generowania sekretów i~skrótów SHA-256.
   \item skopiowanie \texttt{docker/rabbitmq/definitions.example.json} jako \texttt{definitions.json}
     i~wpisanie w~miejsce obu \texttt{REPLACE\_WITH\_GENERATED\_HASH} skrótów haseł RabbitMQ
-    (konta aplikacji i~administratora) z~\texttt{rabbitmqctl hash\_password};
-  \item \texttt{docker/tls/generate-certs.sh} - certyfikaty bramy (wymaga \texttt{openssl});
+    (konta aplikacji i~administratora) z~\texttt{rabbitmqctl hash\_password}.
+  \item \texttt{docker/tls/generate-certs.sh} - certyfikaty bramy (wymaga \texttt{openssl}).
   \item \texttt{docker compose up --build} - uruchomienie systemu.
 \end{enumerate}
 
 Adresy po starcie podaje tabela~\ref{tab:adresy}. Z~API można korzystać przez Swagger UI
 pod adresem bramy (\texttt{/swagger-ui.html}), przez kolekcję Bruno
 (rozdział~\ref{ch:testowanie}) albo bezpośrednio przez gRPC.
-Dostęp do z zewnątrz RPC przewidziany jedynie w celach demonstracyjnych i na potrzeby programisty.
-Klienci produkcyjni wchodzą w~interakcję z~systemem jedynie przez Bramę. Potrzebują w~tym celu
+Interfejs gRPC usług jest dostępny z~zewnątrz tylko do demonstracji i~na potrzeby programisty.
+Klienci produkcyjni łączą się wyłącznie przez bramę. Klient HTTPS (przeglądarka, Bruno) musi
 zaufać urzędowi certyfikacji z~\texttt{docker/tls/\allowbreak certs/\allowbreak ca.crt}, w~sposób
-właściwy dla używanego w~tym celu narzędzia.
+właściwy dla danego narzędzia.
 
 \begin{table}[H]
   \centering

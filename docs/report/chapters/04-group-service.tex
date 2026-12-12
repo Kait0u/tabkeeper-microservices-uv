@@ -15,9 +15,9 @@ Usługa publikuje zdarzenia \texttt{groupinvite.created} i~\texttt{groupinvite.a
 \end{figure}
 
 Identyfikatory użytkowników na rysunku~\ref{fig:model-group} nie są kluczami obcymi, bo
-użytkownicy należą do bazy innej usługi. Para (nazwa, twórca) jest unikalna, więc nikt nie
-założy dwóch grup o~tej samej nazwie. Istnieje oczywiście możliwość, aby dwóch użytkowników
-założyło jednakowo nazwane grupy, np. \textit{Sylwester 2026}. Częściowy indeks unikalny
+użytkownicy należą do bazy innej usługi. Para (nazwa, twórca) jest unikalna: jeden użytkownik nie
+założy dwóch grup o~tej samej nazwie, ale dwóch różnych może założyć np. grupy
+\textit{Sylwester 2026}. Częściowy indeks unikalny
 \texttt{(group\_id, invited\_user) WHERE status = 'PENDING'} gwarantuje, że użytkownik nie
 ma dwóch oczekujących zaproszeń do jednej grupy. Waluta grupy jest ustalana przy
 tworzeniu i~niezmienna (kod trzyliterowy, np. PLN lub USD).
@@ -33,11 +33,11 @@ tworzeniu i~niezmienna (kod trzyliterowy, np. PLN lub USD).
     \toprule
     Operacja & Działanie i~wymagane uprawnienia \\
     \midrule
-    \texttt{CreateGroup} & Tworzy grupę; twórca musi być zalogowanym użytkownikiem i~zostaje właścicielem \\
-    \texttt{GetGroup} & Dane grupy z~członkami; członek grupy lub inna usługa \\
+    \texttt{CreateGroup} & Tworzy grupę: twórca musi być zalogowanym użytkownikiem i~zostaje właścicielem \\
+    \texttt{GetGroup} & Dane grupy z~członkami, dostęp dla członka grupy lub innej usługi \\
     \texttt{GetGroupsForUser} & Grupy użytkownika \\
-    \texttt{CheckMembership} & Czy użytkownik należy do grupy i~czy jest właścicielem; wymaga członkostwa \\
-    \texttt{InviteUserToGroup} & Zaproszenie; tylko właściciel grupy \\
+    \texttt{CheckMembership} & Czy użytkownik należy do grupy i~czy jest właścicielem, wymaga członkostwa \\
+    \texttt{InviteUserToGroup} & Zaproszenie, tylko właściciel grupy \\
     \texttt{GetInvitation} & Szczegóły zaproszenia \\
     \texttt{AcceptGroupInvitation} & Przyjęcie zaproszenia przez zaproszonego \\
     \bottomrule
@@ -46,8 +46,8 @@ tworzeniu i~niezmienna (kod trzyliterowy, np. PLN lub USD).
 
 \section{Cykl życia zaproszenia}
 
-Właściciel zaprasza użytkownika, wskazując jego identyfikator. Adres e-mail zamienia na
-identyfikator wcześniej klient, wywołując przez bramę \texttt{FindUserByEmail}
+Właściciel zaprasza użytkownika, wskazując jego identyfikator. Wcześniej klient zamienia adres
+e-mail na identyfikator, wywołując przez bramę \texttt{FindUserByEmail}
 z~User Service (zwraca tylko identyfikator i~nazwę wyświetlaną). Group Service odrzuca
 zaproszenie osoby, która już jest członkiem, oraz duplikat oczekującego zaproszenia.
 Zaproszenie powstaje w~stanie \texttt{PENDING} i~wywołuje \texttt{groupinvite.created}.

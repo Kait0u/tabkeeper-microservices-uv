@@ -8,7 +8,7 @@ z~przygotowanym scenariuszem pełnego przepływu.
 
 Testy integracyjne korzystają z~biblioteki \textbf{Testcontainers}: na czas testu
 uruchamiany jest prawdziwy kontener PostgreSQL. Dzięki temu, oprócz logiki, sprawdzane są także
-migracje Flyway i~zapytania do~bazy; testy te wymagają działającego Dockera. Testy Bramy i~Notification Service to proste testy jednostkowe z~atrapami (Mockito).
+migracje Flyway i~zapytania do~bazy. Testy te wymagają działającego Dockera. Testy Bramy i~Notification Service to proste testy jednostkowe z~atrapami (Mockito).
 Tabela~\ref{tab:testy} zestawia testy. W~chwili pisania niniejszego raportu, wszystkie kończą się powodzeniem.
 
 \begin{table}[H]
@@ -40,7 +40,7 @@ Katalog \texttt{bruno/Tabkeeper} zawiera kolekcję żądań dla programu Bruno, 
 części:
 \begin{itemize}
   \item \textbf{REST (Gateway)} - żądania wysyłane przez bramę API (HTTPS, port 8443),
-    pogrupowane według zasobów: użytkownicy, uwierzytelnianie, grupy, zaproszenia, wydatki, spłaty;
+    pogrupowane według zasobów: użytkownicy, uwierzytelnianie, grupy, zaproszenia, wydatki, spłaty.
   \item \textbf{GRPC (Microservices)} - bezpośrednie wywołania gRPC każdej usługi z~pominięciem
     bramy, co pozwala sprawdzić usługę niezależnie od warstwy REST.
 \end{itemize}
@@ -51,7 +51,7 @@ W~każdej części są pojedyncze żądania do ręcznego eksperymentowania oraz 
 
 W~folderze \texttt{Workflow} przygotowano symulację pełnego użycia aplikacji w~26
 numerowanych krokach, osobno dla REST i~dla gRPC. Każdy przebieg tworzy nowe konta
-z~unikalnymi adresami, a~identyfikatory i~tokeny przechwytuje skryptami, więc scenariusz
+z~unikalnymi adresami, a~identyfikatory i~tokeny przechwytuje skryptami, dzięki czemu scenariusz
 można powtarzać bez przygotowania danych. Kroki zestawia tabela~\ref{tab:workflow}.
 
 \begin{table}[H]

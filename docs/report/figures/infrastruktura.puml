@@ -6,7 +6,7 @@ skinparam componentStyle rectangle
 skinparam nodesep 25
 skinparam ranksep 45
 
-rectangle "Brama API i cztery mikrousługi" as APP
+rectangle "Brama API i cztery usługi" as APP
 
 component "Eureka\nrejestr usług :8761" as EU
 component "Config Server\n:8888, sieć wewnętrzna" as CS

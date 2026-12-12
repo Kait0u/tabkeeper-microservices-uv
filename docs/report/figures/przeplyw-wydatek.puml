@@ -12,7 +12,7 @@ Klient -> GW : POST /api/v1/expenses,\nBearer JWT
 GW -> GW : weryfikacja JWT
 GW -> ES : CreateExpense (gRPC),\ntoken użytkownika
 ES -> ES : weryfikacja JWT i uprawnień
-ES -> GS : GetGroup (token maszynowy)
+ES -> GS : GetGroup (token usługowy)
 GS --> ES : waluta i członkowie grupy
 ES -> ES : walidacja kwot i udziałów
 ES -> ES : blokada grupy i zapis wydatku\nw bazie (jedna transakcja)

@@ -8,7 +8,7 @@ proste rozwiązanie oparte na kontrolerach Spring Boot}: każda operacja REST to
 kontrolera wywołująca odpowiednią metodę klienta gRPC.
 
 Brama nie ma bazy danych ani logiki biznesowej. Składa się z~kontrolerów REST, obiektów DTO
-(kształt JSON oddzielony od kontraktu protobuf, więc zmiana kontraktu nie zmienia interfejsu
+(kształt JSON oddzielony od kontraktu protobuf: zmiana kontraktu nie zmienia interfejsu
 REST), klientów gRPC mapujących komunikaty na modele bramy oraz konfiguracji (bezpieczeństwo,
 połączenia, obsługa błędów).
 
@@ -18,7 +18,7 @@ Brama, dostępna wyłącznie przez HTTPS, weryfikuje token JWT lokalnie.
 Bez tokenu dostępne są tylko rejestracja, logowanie, odświeżanie i~wylogowanie, dokumentacja
 (Swagger UI) oraz~uproszczone informacje o~zdrowiu. Dalej brama przekazuje \textbf{ten sam token}
 w~wywołaniu gRPC (rysunek~\ref{fig:brama-zadanie}). Usługa docelowa sprawdza go ponownie
-i~sama decyduje o~uprawnieniach, np.\ czy użytkownik należy do grupy, więc brama nie jest jedyną
+i~sama decyduje o~uprawnieniach, np.\ czy użytkownik należy do grupy. Dzięki temu brama nie jest jedyną
 linią obrony. Każde wywołanie ma termin (3 s dla odczytu, 5 s dla zapisu), a~adresy instancji brama
 pobiera z~Eureki i~odświeża co 5 sekund.
 
@@ -32,7 +32,7 @@ pobiera z~Eureki i~odświeża co 5 sekund.
 \newpage
 \section{Interfejs REST}
 
-Wszystkie ścieżki mają prefiks \texttt{/api/v1}, ze względu na projektowanie API z~myślą o~wersjonowaniu.
+Wszystkie ścieżki mają prefiks \texttt{/api/v1}, który jest numerem wersji interfejsu.
 Tabela~\ref{tab:brama-api} zawiera komplet operacji.
 
 \begin{table}[H]
@@ -72,7 +72,7 @@ dostępny pod adresem \texttt{/swagger-ui.html} i~pozwala wywołać każdą oper
 \section{Obsługa błędów}
 
 Błędy usług przychodzą jako statusy gRPC. Jeden wspólny moduł zamienia je na kody HTTP
-(tabela~\ref{tab:brama-bledy}). Klient dostaje ogólny opis, a~nie szczegóły wewnętrzne.
+(tabela~\ref{tab:brama-bledy}). Klient dostaje ogólny opis błędu, bez szczegółów wewnętrznych.
 
 \begin{table}[H]
   \centering

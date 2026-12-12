@@ -1,7 +1,7 @@
 \reportchapter{Realizacja wymagań}
 \label{ch:wymagania}
 
-Tabela~\ref{tab:wymagania} zestawia punkty z~listy zadania; elementy dobrowolne oznaczono gwiazdką.
+Tabela~\ref{tab:wymagania} zestawia punkty z~listy zadania. Elementy dobrowolne oznaczono gwiazdką.
 
 \begin{table}[H]
   \centering
@@ -12,7 +12,7 @@ Tabela~\ref{tab:wymagania} zestawia punkty z~listy zadania; elementy dobrowolne 
     \toprule
     \textbf{Nr} & \textbf{Element} & \textbf{Stan} & \textbf{Uwagi (rozdział)} \\
     \midrule[0.8pt]
-    1 & Podstawowe mikrousługi & \stateDone & cztery usługi; użytkownik bez edycji i~usuwania (\ref{ch:user}--\ref{ch:notification}) \\
+    1 & Podstawowe usługi & \stateDone & cztery usługi, użytkownik bez edycji i~usuwania (\ref{ch:user}--\ref{ch:notification}) \\
     \midrule[0.2pt]
     2 & Trwałość danych i~buforowanie & \stateDone & PostgreSQL (zamiast H2) z~Flyway, Caffeine (\ref{sec:cache}) \\
     \midrule[0.2pt]
@@ -36,7 +36,7 @@ Tabela~\ref{tab:wymagania} zestawia punkty z~listy zadania; elementy dobrowolne 
     \midrule[0.2pt]
     12 & Równoważenie obciążenia* & \stateNone & kierunek rozwoju (\ref{sec:rozwoj}) \\
     \midrule[0.2pt]
-    13 & Testowanie mikrousług* & \statePartial & Testcontainers, Bruno (\ref{ch:testowanie}) \\
+    13 & Testowanie usług* & \statePartial & Testcontainers, Bruno (\ref{ch:testowanie}) \\
     \midrule[0.2pt]
     14 & Monitorowanie i~logowanie* & \stateDone & Prometheus, Grafana (\ref{sec:monitoring}) \\
     \midrule[0.2pt]
@@ -70,7 +70,7 @@ a~zmienne środowiskowe mają pierwszeństwo przed plikami serwera. \textbf{Sekr
 nie ma}: pliki zawierają tylko wyrażenia typu \texttt{\$\{AUTH\_JWT\_SECRET\}}, które usługa
 rozwiązuje ze zmiennych środowiskowych pochodzących z~ignorowanego przez Git pliku
 \texttt{.env}. Serwer działa w~wewnętrznej sieci \texttt{confignet} razem z~pięcioma klientami (rysunek~\ref{fig:konfiguracja}), a~usługi startują dopiero, gdy jest zdrowy. Zmiana wartości w~pliku centralnym działa po restarcie usługi, bez
-ponownego budowania obrazu; nie ma odświeżania na żywo ani uwierzytelniania samego serwera.
+ponownego budowania obrazu. Nie ma odświeżania na żywo ani uwierzytelniania samego serwera.
 Chroni go izolacja sieciowa.
 
 \begin{figure}[H]
@@ -86,9 +86,9 @@ Chroni go izolacja sieciowa.
 
 Tokeny JWT podpisuje algorytmem HS256 User Service (przebieg logowania, rotacja tokenów
 i~tokeny usługowe opisano w~rozdziale~\ref{ch:user}). Brama oraz User, Group i~Expense Service
-weryfikują je lokalnie; Notification Service nie zna sekretu podpisu i~używa wyłącznie
-własnych danych maszynowych. Do konfiguracji trafiają tylko skróty sekretów usług, a~każda
-usługa-odbiorca sama określa, które metody może wywołać dany klient maszynowy
+weryfikują je lokalnie. Notification Service nie zna sekretu podpisu i~używa wyłącznie
+własnych danych usługowych. Do konfiguracji trafiają tylko skróty sekretów usług, a~każda
+usługa-odbiorca sama określa, które metody może wywołać dany klient usługowy
 (\emph{receiver-owned grants}): token Notification Service nie pozwala np.\ zapisać wydatku.
 \newpage
 Autoryzacja zasobów jest wykonywana \textbf{w~usługach, nie tylko w~bramie}, a~tożsamość
@@ -125,7 +125,7 @@ unieważniania tokenu dostępu i~brak szyfrowania ruchu między usługami.
 Micrometer Tracing z~OpenTelemetry wysyła spany przez OTLP/HTTP do \textbf{Jaegera}
 (port 16686) i~nadaje całej czynności użytkownika, np.\ zapisowi wydatku, jeden
 identyfikator (rysunek~\ref{fig:jaeger}). Kontekst śladu jest przenoszony przez HTTP, gRPC i~nagłówki wiadomości
-RabbitMQ. Kanały wychodzące gRPC budowane są ręcznie (adresy pochodzą z~Eureki), więc
+RabbitMQ. Kanały wychodzące gRPC budowane są ręcznie (adresy pochodzą z~Eureki), dlatego
 każdy ma jawnie dołączony interceptor obserwacji.
 
 \begin{figure}[H]
@@ -149,8 +149,7 @@ Powiadomienia realizowane są asynchronicznie przez RabbitMQ: producent po zapis
 publikuje zdarzenie i~od razu odpowiada klientowi, a~Notification Service przetwarza je
 niezależnie (rozdział~\ref{ch:notification}, rysunek~\ref{fig:zdarzenia}). Nowych odbiorców zdarzeń można dodać bez zmian
 w~producentach. Zdarzenia niosą identyfikatory, czas i~unikalny identyfikator zdarzenia,
-a~nie dane osobowe. W~scenariuszu testowym wszystkie 10 wiadomości trafiły do Mailpit
-z~właściwymi adresatami.
+bez danych osobowych.
 
 \begin{figure}[H]
   \centering
@@ -163,13 +162,13 @@ z~właściwymi adresatami.
 \label{sec:https}
 \taskitem{17}{Security Best Practices}
 
-Przez bramę przechodzą hasła i~tokeny, więc obsługuje ona \textbf{wyłącznie HTTPS} (port 8443).
+Przez bramę przechodzą hasła i~tokeny, dlatego obsługuje ona \textbf{wyłącznie HTTPS} (port 8443).
 Certyfikat wystawia lokalny urząd certyfikacji (CA) utworzony skryptem na potrzeby projektu:
 klient ufa CA raz, a~certyfikat bramy można wymienić bez zmian po jego stronie. Do kontenera
 bramy trafiają tylko certyfikat i~klucz bramy, bez klucza CA, a~klucze są ignorowane przez Git.
 Działanie sprawdzono w~Bruno z~włączoną weryfikacją certyfikatu. Element obejmuje tylko ruch
 zewnętrzny: gRPC, RabbitMQ, bazy i~narzędzia monitoringu działają bez szyfrowania wewnątrz
-sieci Docker (kierunek rozwoju, sekcja~\ref{sec:rozwoj}).
+sieci Docker (kierunek rozwoju).
 
 \subsection{Buforowanie danych}
 \label{sec:cache}
@@ -177,7 +176,7 @@ sieci Docker (kierunek rozwoju, sekcja~\ref{sec:rozwoj}).
 
 Notification Service buduje każdy e-mail z~danych pobranych przez gRPC od User i~Group
 Service, a~te same użytkownik i~grupa powtarzają się w~kolejnych zdarzeniach. Dane kontaktowe
-użytkowników i~nazwy grup są więc krótko buforowane w~pamięci (Spring Cache z~Caffeine); w~jednym
+użytkowników i~nazwy grup są krótko buforowane w~pamięci (Spring Cache z~Caffeine). W~jednym
 przebiegu scenariusza liczba wyszukiwań spadła z~10 do 3. Celowo \textbf{nie buforuje się}
 danych wpływających na decyzje: członkostwa sprawdzanego w~Expense Service (nieaktualne dane
 mogłyby błędnie zezwolić lub odmówić) ani sald, wydatków i~spłat.
@@ -187,11 +186,11 @@ mogłyby błędnie zezwolić lub odmówić) ani sald, wydatków i~spłat.
 \label{sec:monitoring}
 \taskitem{14}{Monitoring and Logging}
 
-Usługi gRPC nie wystawiają punktu HTTP do odpytywania, więc każda \textbf{wysyła} metryki do
+Usługi gRPC nie wystawiają punktu HTTP do odpytywania, dlatego każda \textbf{wysyła} metryki do
 Prometheusa protokołem OTLP co 10 sekund, tą samą biblioteką co ślady. Automatycznie mierzone
 są zasoby JVM, żądania REST bramy, wywołania gRPC, obsługa RabbitMQ i~trafienia pamięci
 podręcznej. \textbf{Grafana} ma 10-panelowy pulpit (ruch, błędy, opóźnienia p95, zdarzenia,
-pamięć podręczna, zasoby), tworzony z~plików, więc nie wymaga ręcznej konfiguracji (rysunek~\ref{fig:grafana}).
+pamięć podręczna, zasoby), tworzony z~plików i~nie wymaga ręcznej konfiguracji (rysunek~\ref{fig:grafana}).
 
 \begin{figure}[H]
   \centering
@@ -200,14 +199,14 @@ pamięć podręczna, zasoby), tworzony z~plików, więc nie wymaga ręcznej konf
   \label{fig:grafana}
 \end{figure}
 
-Logi przegląda się w~\textbf{Dozzle} (rysunek~\ref{fig:dozzle}); każda linia ma identyfikator śladu. Sprawdzono, że
+Logi przegląda się w~\textbf{Dozzle} (rysunek~\ref{fig:dozzle}). Każda linia ma identyfikator śladu. Sprawdzono, że
 logi nie zawierają sekretów, tokenów ani skrótów haseł, a~adresy e-mail zastąpiono w~nich
 znacznikiem \texttt{[email]}.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.8\linewidth]{dozzle-logi}
-  \caption{Logi Group Service w~Dozzle; w~każdej linii widoczny identyfikator śladu.}
+  \caption{Logi Group Service w~Dozzle z~identyfikatorem śladu w~każdej linii.}
   \label{fig:dozzle}
 \end{figure}
 
@@ -229,17 +228,16 @@ wobec samego kontraktu bramy obecnie nie jest wymuszane narzędziowo.
 System ogranicza skutki awarii pojedynczego elementu na kilka sposobów:
 \begin{itemize}
   \item \textbf{Terminy wywołań.} Każde wywołanie gRPC z~bramy ma termin (3 s dla odczytu,
-    5 s dla zapisu), więc spowolniona usługa kończy się odpowiedzią 504, a~niedostępna - 503,
+    5 s dla zapisu): spowolniona usługa kończy się odpowiedzią 504, a~niedostępna - 503,
     zamiast zawieszać żądanie klienta.
   \item \textbf{Odnajdywanie usług.} Adresy pochodzą z~Eureki i~są odświeżane co 5 sekund,
-    a~zastąpione połączenia są zamykane, więc zrestartowana usługa jest odnajdywana bez zmian
+    a~zastąpione połączenia są zamykane. Zrestartowana usługa jest odnajdywana bez zmian
     konfiguracji. Błąd, w~którym po zmianie adresów IP ruch trafiał do niewłaściwej usługi,
     usunięto, nadając usługom odrębne nazwy i~porty (9090, 9091, 9092).
-  \item \textbf{Odizolowanie powiadomień.} Zdarzenia trafiają do trwałych kolejek, więc zapis
-    wydatku nie zależy od poczty ani od Notification Service, a~zdarzenia czekają, aż usługa
-    wróci.
+  \item \textbf{Odizolowanie powiadomień.} Zdarzenia trafiają do trwałych kolejek, a~zapis
+    wydatku nie zależy od poczty ani od Notification Service.
   \item \textbf{Spójność przy błędach.} Transakcje są wycofywane przy błędzie (np.\ spłata
-    ponad dług), a~zdarzenie jest publikowane dopiero po zatwierdzeniu, więc nikt nie dostaje
+    ponad dług), a~zdarzenie jest publikowane dopiero po zatwierdzeniu: nikt nie dostaje
     powiadomienia o~operacji, która się nie powiodła.
 \end{itemize}
 Sprawdzono to testem awarii: po zatrzymaniu Group Service wskaźnik „usługi raportujące”
@@ -250,11 +248,11 @@ HTTP 503 i~gRPC \texttt{UNAVAILABLE}. Po uruchomieniu usługi wskaźnik wrócił
 \label{sec:rozwoj}
 
 \begin{itemize}
-  \item więcej testów, w~tym automatyczny scenariusz pełnego przepływu;
+  \item więcej testów, w~tym automatyczny scenariusz pełnego przepływu.
   \item wzorzec \emph{outbox}, by zdarzenie nie ginęło, gdy broker jest niedostępny w~chwili
-    zatwierdzenia transakcji;
-  \item TLS, a~następnie mTLS między usługami;
-  \item spójny kontrakt API: wydatki i~spłaty konsekwentnie zagnieżdżone w~grupie;
-  \item skalowanie poziome z~równoważeniem obciążenia;
+    zatwierdzenia transakcji.
+  \item TLS, a~następnie mTLS między usługami.
+  \item spójny kontrakt API: wydatki i~spłaty konsekwentnie zagnieżdżone w~grupie.
+  \item skalowanie poziome z~równoważeniem obciążenia.
   \item gotowa brama z~transkodowaniem JSON na gRPC.
 \end{itemize}

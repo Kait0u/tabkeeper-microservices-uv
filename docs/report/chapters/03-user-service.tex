@@ -2,14 +2,14 @@
 \label{ch:user}
 
 User Service zarządza kontami i~jest jedynym wystawcą tokenów dostępu. Pozostałe usługi nie
-przechowują haseł ani sesji, tylko ufają tokenom JWT podpisanym przez tę usługę.
+przechowują haseł ani sesji. Ufają tokenom JWT podpisanym przez tę usługę.
 Rejestracja zapisuje konto i~skrót hasła, a~następnie publikuje zdarzenie
 \texttt{user.created}. Zajęty adres skutkuje błędem \texttt{ALREADY\_EXISTS}.
 
 \section{Model danych}
 
 Schemat bazy (migracje \texttt{V1} i~\texttt{V2}) pokazuje rysunek~\ref{fig:model-user}.
-Unikalność adresu e-mail wymusza indeks na \texttt{LOWER(email)}, więc wielkość liter nie
+Unikalność adresu e-mail wymusza indeks na \texttt{LOWER(email)}, a~wielkość liter nie
 ma znaczenia. Skrót hasła (BCrypt) leży w~osobnej tabeli, a~tokeny odświeżania
 są zapisywane wyłącznie jako skróty SHA-256.
 
@@ -31,10 +31,10 @@ są zapisywane wyłącznie jako skróty SHA-256.
     \toprule
     Operacja & Działanie i~dostęp \\
     \midrule
-    \texttt{CreateUser} & Rejestracja (nazwa, e-mail, hasło); dostępna bez logowania \\
-    \texttt{GetUser} & Dane użytkownika; użytkownik widzi tylko własne, usługi dowolne \\
-    \texttt{FindUserByEmail} & Zwraca wyłącznie identyfikator i~nazwę wyświetlaną; wymaga logowania \\
-    \texttt{Login} & Zwraca token dostępu i~token odświeżania; bez logowania \\
+    \texttt{CreateUser} & Rejestracja (nazwa, e-mail, hasło), dostępna bez logowania \\
+    \texttt{GetUser} & Dane użytkownika: użytkownik widzi tylko własne, usługi dowolne \\
+    \texttt{FindUserByEmail} & Zwraca wyłącznie identyfikator i~nazwę wyświetlaną, wymaga logowania \\
+    \texttt{Login} & Zwraca token dostępu i~token odświeżania, bez logowania \\
     \texttt{Refresh} & Wymienia token odświeżania na nową parę tokenów \\
     \texttt{Logout} & Unieważnia sesję \\
     \texttt{AuthenticateService} & Wymiana danych klienta usługowego na token usługi \\
@@ -63,7 +63,7 @@ pomiar czasu odpowiedzi). Hasła są ograniczone do 72 bajtów, bo tyle przetwar
 Token odświeżania jest jednorazowy: każde odświeżenie zużywa go i~wydaje nowy
 (rysunek~\ref{fig:user-odswiezanie}). Przedstawienie tokenu już zużytego traktowane jest jako
 możliwa kradzież i~unieważnia całą sesję, także token prawowitego użytkownika. Sesja jest
-blokowana na czas operacji (\texttt{SELECT ... FOR UPDATE}), więc dwa równoległe
+blokowana na czas operacji (\texttt{SELECT ... FOR UPDATE}): dwa równoległe
 odświeżenia tym samym tokenem nie mogą oba się powieść. Unieważnienie jest zatwierdzane mimo
 odrzucenia żądania.
 
@@ -74,9 +74,9 @@ odrzucenia żądania.
   \label{fig:user-odswiezanie}
 \end{figure}
 
-\subsection{Tokeny usług}
+\subsection{Tokeny usługowe}
 
-Klient-usługa (Expense lub Notification Service) przedstawia identyfikator i~sekret,
+Klient usługowy (Expense lub Notification Service) przedstawia identyfikator i~sekret,
 których skróty są w~konfiguracji, i~dostaje krótkotrwały token JWT z~tożsamością usługi.
-Kwestia uprawnień jest realizowana na poziomie usług - usługa X wie, jakie żądania wolno
-doń wysłać usługdze Y, a~także do~których należy nie dopuścić.
+Uprawnienia określa usługa-odbiorca: sama wskazuje, które metody wolno wywołać
+której usłudze.
