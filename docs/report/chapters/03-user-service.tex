@@ -1,0 +1,107 @@
+\reportchapter{User Service}
+\label{ch:user}
+
+User Service zarządza kontami użytkowników i~jest jedynym wystawcą tokenów dostępu.
+Pozostałe usługi nie przechowują haseł ani sesji: ufają tokenom JWT podpisanym przez tę
+usługę. Szczegóły konfiguracji uwierzytelniania opisuje rozdział~\ref{ch:dobrowolne}.
+
+\section{Odpowiedzialność usługi}
+
+\begin{itemize}
+  \item rejestracja użytkownika i~publikacja zdarzenia \texttt{user.created};
+  \item pobieranie danych użytkownika oraz wyszukiwanie po adresie e-mail (potrzebne
+    do zapraszania do grup);
+  \item logowanie, odświeżanie i~unieważnianie sesji;
+  \item wydawanie tokenów usługowych (komunikacja usługa--usługa).
+\end{itemize}
+
+\section{Model danych}
+
+Schemat bazy (migracje \texttt{V1} i~\texttt{V2}) pokazuje rysunek~\ref{fig:model-user}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\linewidth]{model-user}
+  \caption{Model danych User Service.}
+  \label{fig:model-user}
+\end{figure}
+
+\begin{itemize}
+  \item \texttt{users} - konto. Unikalność adresu e-mail jest wymuszona indeksem na
+    \texttt{LOWER(email)}, więc adresy różniące się wielkością liter są tym samym adresem.
+    Status konta to \texttt{ACTIVE} albo \texttt{DISABLED};
+  \item \texttt{user\_credentials} - skrót hasła (BCrypt) w~osobnej tabeli, by dane
+    uwierzytelniające nie trafiały przypadkowo do zapytań o~profil;
+  \item \texttt{refresh\_sessions} - jedna sesja odpowiada jednemu zalogowaniu
+    i~ma termin ważności oraz ewentualny czas unieważnienia;
+  \item \texttt{refresh\_tokens} - skróty (SHA-256) tokenów odświeżania należących do sesji
+    wraz ze znacznikiem zużycia. Usługa nigdy nie zapisuje samego tokenu.
+\end{itemize}
+
+\section{Interfejs usługi}
+
+\begin{table}[H]
+  \centering
+  \caption{Operacje User Service.}
+  \label{tab:user-api}
+  \small
+  \begin{tabularx}{\textwidth}{@{}p{4.4cm}X@{}}
+    \toprule
+    Operacja & Działanie i~dostęp \\
+    \midrule
+    \texttt{CreateUser} & Rejestracja (nazwa, e-mail, hasło); dostępna bez logowania \\
+    \texttt{GetUser} & Dane użytkownika; użytkownik widzi tylko własne, usługi dowolne \\
+    \texttt{FindUserByEmail} & Zwraca wyłącznie identyfikator i~nazwę wyświetlaną; wymaga logowania \\
+    \texttt{Login} & Zwraca token dostępu i~token odświeżania; bez logowania \\
+    \texttt{Refresh} & Wymienia token odświeżania na nową parę tokenów \\
+    \texttt{Logout} & Unieważnia sesję \\
+    \texttt{AuthenticateService} & Wymiana danych klienta usługowego na token usługi \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Algorytmy}
+
+\subsection{Logowanie}
+
+Przebieg logowania pokazuje rysunek~\ref{fig:user-logowanie}. Odpowiedź dla błędnego hasła
+i~dla nieistniejącego konta jest identyczna, a~dla nieistniejącego konta wykonywane jest
+porównanie z~hasłem zastępczym. Utrudnia to ustalenie, czy dany adres ma konto
+(wyliczanie użytkowników), także przez pomiar czasu odpowiedzi. Hasła są ograniczone do
+72 bajtów, bo tyle przetwarza algorytm BCrypt.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth,height=0.7\textheight,keepaspectratio]{user-logowanie}
+  \caption{Algorytm logowania.}
+  \label{fig:user-logowanie}
+\end{figure}
+
+\subsection{Odświeżanie i~rotacja tokenów}
+
+Token odświeżania jest jednorazowy. Każde odświeżenie zużywa token i~wydaje nowy
+(rysunek~\ref{fig:user-odswiezanie}). Jeśli ktoś przedstawi token już zużyty, usługa
+traktuje to jako możliwą kradzież: unieważnia całą sesję, a~więc także token
+wydany prawowitemu użytkownikowi. Sesja jest blokowana na czas operacji
+(\texttt{SELECT ... FOR UPDATE}), dzięki czemu dwa równoległe odświeżenia tym samym tokenem
+nie mogą oba się powieść. Unieważnienie jest zatwierdzane mimo odrzucenia żądania.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth,height=0.7\textheight,keepaspectratio]{user-odswiezanie}
+  \caption{Algorytm odświeżania tokenów z~rotacją.}
+  \label{fig:user-odswiezanie}
+\end{figure}
+
+\subsection{Rejestracja}
+
+Rejestracja zapisuje konto i~skrót hasła, a~następnie publikuje zdarzenie
+\texttt{user.created} (rysunek~\ref{fig:rejestracja}). Publikacja następuje po zapisie
+w~bazie. Adres zajęty przez inne konto kończy się błędem \texttt{ALREADY\_EXISTS}.
+
+\subsection{Tokeny usługowe}
+
+Usługi wywołują się wzajemnie, więc potrzebują własnej tożsamości. Klient usługowy
+przedstawia identyfikator i~sekret, których skróty są w~konfiguracji. Usługa wydaje
+krótkotrwały token JWT z~tożsamością usługi. Wywołujący nie wybiera uprawnień: wynikają
+one wyłącznie z~zweryfikowanej tożsamości.

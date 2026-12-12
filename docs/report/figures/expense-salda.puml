@@ -1,0 +1,30 @@
+@startuml
+!include include/style.puml
+skinparam wrapWidth 400
+skinparam maxMessageSize 400
+skinparam ActivityFontSize 12
+
+start
+:Wczytanie wydatków i spłat grupy;
+:Połączenie obu list w jedną oś czasu\nwedług numeru sekwencji;
+while (Są nieprzetworzone transakcje?) is (tak)
+  :Pobranie transakcji\no najmniejszym numerze sekwencji;
+  if (Wydatek?) then (tak)
+    while (Kolejny udział uczestnika\nróżny od płacącego i większy od 0?) is (tak)
+      :Pobranie z kolejki FIFO zobowiązań\nPŁACĄCY -> UCZESTNIK\ntyle, ile wynosi udział (kompensata);
+      if (Pozostała kwota > 0?) then (tak)
+        :Dodanie fragmentu długu\nUCZESTNIK -> PŁACĄCY\no pozostałej kwocie;
+      endif
+    endwhile (nie)
+  else (spłata)
+    :Pobranie z kolejki FIFO zobowiązań\nSPŁACAJĄCY -> ODBIORCA\ntyle, ile wynosi spłata;
+    if (Pozostała kwota > 0?) then (tak)
+      :Błąd: spłata przekracza dług;
+      stop
+    endif
+  endif
+endwhile (nie)
+:Zsumowanie fragmentów w każdym kierunku\ni pominięcie kierunków o saldzie 0;
+:Posortowanie wyniku\n(dłużnik, następnie wierzyciel);
+stop
+@enduml

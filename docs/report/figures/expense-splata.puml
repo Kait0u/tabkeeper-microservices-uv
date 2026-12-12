@@ -1,0 +1,28 @@
+@startuml
+!include include/style.puml
+skinparam wrapWidth 400
+skinparam maxMessageSize 400
+skinparam ActivityFontSize 12
+
+start
+:Odebranie spłaty (grupa, spłacający, odbiorca, kwota);
+:Pobranie grupy z Group Service (gRPC);
+if (Waluta, kwota i uczestnicy poprawni,\nzgłaszający jest jedną ze stron?) then (nie)
+  :Odrzucenie żądania;
+  stop
+endif
+partition "Jedna transakcja bazy danych" {
+  :Zablokowanie wiersza grupy (FOR UPDATE);
+  :Wczytanie historii i nadanie numeru sekwencji;
+  :Zaliczenie kwoty na najstarsze długi\nSPŁACAJĄCY -> ODBIORCA (FIFO);
+  if (Cała kwota zaliczona?) then (nie)
+    :Wycofanie transakcji;
+    :Odrzucenie: spłata przekracza dług;
+    stop
+  endif
+  :Zapis spłaty;
+}
+:Publikacja zdarzenia repayment.created;
+:Zwrócenie spłaty z podziałem na wydatki;
+stop
+@enduml

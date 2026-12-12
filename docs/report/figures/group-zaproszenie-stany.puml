@@ -1,0 +1,16 @@
+@startuml
+!include include/style.puml
+skinparam stateFontSize 12
+
+[*] --> PENDING : właściciel zaprasza\nużytkownika do grupy
+PENDING --> ACCEPTED : zaproszony użytkownik\nprzyjmuje zaproszenie
+
+state DECLINED
+state REVOKED
+
+note bottom of DECLINED
+  DECLINED i REVOKED występują w schemacie
+  bazy i w kontrakcie, ale żadna operacja
+  nie ustawia jeszcze tych stanów.
+end note
+@enduml

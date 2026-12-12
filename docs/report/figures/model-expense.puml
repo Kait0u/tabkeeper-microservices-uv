@@ -1,0 +1,51 @@
+@startuml
+!include include/style.puml
+skinparam wrapWidth 400
+skinparam maxMessageSize 400
+hide circle
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 40
+
+entity "expense_groups" as eg {
+  * group_id : UUID <<PK>>
+  --
+  * next_sequence : BIGINT
+}
+
+entity "expenses" as exp {
+  * id : UUID <<PK>>
+  --
+  * group_id : UUID <<FK>>
+  * paying_user_id : UUID
+  * amount : NUMERIC(17,2)
+  * currency : VARCHAR(3)
+  * sequence : BIGINT
+  * created_ts : TIMESTAMPTZ
+}
+
+entity "expense_allocations" as al {
+  * expense_id : UUID <<PK, FK>>
+  * user_id : UUID <<PK>>
+  --
+  * amount : NUMERIC(17,2)
+  * created_ts : TIMESTAMPTZ
+}
+
+entity "repayments" as rep {
+  * id : UUID <<PK>>
+  --
+  * group_id : UUID <<FK>>
+  * reporting_user_id : UUID
+  * repaying_user_id : UUID
+  * recipient_user_id : UUID
+  * amount : NUMERIC(17,2)
+  * currency : VARCHAR(3)
+  * sequence : BIGINT
+  * created_ts : TIMESTAMPTZ
+}
+
+eg ||--o{ exp
+eg ||--o{ rep
+exp ||--|{ al
+@enduml

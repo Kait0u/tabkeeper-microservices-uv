@@ -1,0 +1,89 @@
+\reportchapter{Group Service}
+\label{ch:group}
+
+Group Service przechowuje grupy, ich członków i~zaproszenia. Jest też źródłem prawdy
+o~składzie grupy: Expense Service pyta tę usługę przy każdym zapisie, kto należy do grupy.
+
+\section{Odpowiedzialność usługi}
+
+\begin{itemize}
+  \item tworzenie grup (nazwa, waluta, właściciel) i~odczyt ich danych;
+  \item lista grup użytkownika oraz sprawdzanie członkostwa;
+  \item zapraszanie użytkowników do grupy i~przyjmowanie zaproszeń;
+  \item publikowanie zdarzeń \texttt{groupinvite.created} i~\texttt{groupinvite.accepted}.
+\end{itemize}
+
+\section{Model danych}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\linewidth]{model-group}
+  \caption{Model danych Group Service.}
+  \label{fig:model-group}
+\end{figure}
+
+Rysunek~\ref{fig:model-group} przedstawia trzy tabele. Identyfikatory użytkowników
+(\texttt{created\_by}, \texttt{user\_id}, \texttt{invited\_user}) nie są kluczami obcymi,
+ponieważ użytkownicy należą do bazy innej usługi.
+\begin{itemize}
+  \item \texttt{groups} - grupa z~walutą (kod trzyliterowy, kontrolowany ograniczeniem)
+    i~unikalną parą (nazwa, twórca): ten sam użytkownik nie założy dwóch grup o~tej samej nazwie;
+  \item \texttt{group\_memberships} - członkostwo z~rolą \texttt{OWNER} lub \texttt{MEMBER};
+    indeks po \texttt{user\_id} przyspiesza listę grup użytkownika;
+  \item \texttt{group\_invitations} - zaproszenie ze stanem. Częściowy indeks unikalny
+    \texttt{(group\_id, invited\_user) WHERE status = 'PENDING'} gwarantuje, że ten sam
+    użytkownik nie ma dwóch oczekujących zaproszeń do jednej grupy.
+\end{itemize}
+
+\section{Interfejs usługi}
+
+\begin{table}[H]
+  \centering
+  \caption{Operacje Group Service.}
+  \label{tab:group-api}
+  \small
+  \begin{tabularx}{\textwidth}{@{}p{4.6cm}X@{}}
+    \toprule
+    Operacja & Działanie i~wymagane uprawnienia \\
+    \midrule
+    \texttt{CreateGroup} & Tworzy grupę; twórca musi być zalogowanym użytkownikiem i~zostaje właścicielem \\
+    \texttt{GetGroup} & Dane grupy z~członkami; członek grupy lub inna usługa \\
+    \texttt{GetGroupsForUser} & Grupy użytkownika \\
+    \texttt{CheckMembership} & Czy użytkownik należy do grupy i~czy jest właścicielem; wymaga członkostwa \\
+    \texttt{InviteUserToGroup} & Zaproszenie; tylko właściciel grupy \\
+    \texttt{GetInvitation} & Szczegóły zaproszenia \\
+    \texttt{AcceptGroupInvitation} & Przyjęcie zaproszenia przez zaproszonego \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Tożsamość pochodzi zawsze z~zweryfikowanego tokenu, a~nie z~treści żądania. Kontrola
+uprawnień jest zebrana w~jednej klasie (wymagane członkostwo albo własność grupy),
+a~naruszenie kończy się odmową dostępu.
+
+\section{Cykl życia zaproszenia}
+
+Właściciel zaprasza użytkownika, wskazując jego identyfikator. Adres e-mail zamienia
+na identyfikator wcześniej klient, wywołując przez bramę operację \texttt{FindUserByEmail}
+z~User Service; zwraca ona tylko identyfikator i~nazwę wyświetlaną. Group Service odrzuca
+zaproszenie osoby, która już jest członkiem, oraz zaproszenie, gdy już istnieje oczekujące
+(odpowiednio błędy \texttt{AlreadyAMember} i~\texttt{AlreadyInvited}). Zaproszenie powstaje w~stanie
+\texttt{PENDING} i~wywołuje zdarzenie \texttt{groupinvite.created}. Przyjęcie przez zaproszonego
+zmienia stan na \texttt{ACCEPTED}, zapisuje czas odpowiedzi, dodaje członkostwo i~publikuje
+\texttt{groupinvite.accepted}. Dwie ostatnie zmiany wykonywane są w~jednej transakcji.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.7\linewidth]{group-zaproszenie-stany}
+  \caption{Stany zaproszenia do grupy.}
+  \label{fig:group-stany}
+\end{figure}
+
+Schemat bazy i~kontrakt przewidują także stany \texttt{DECLINED} i~\texttt{REVOKED}
+(odrzucenie i~wycofanie), ale żadna operacja ich jeszcze nie ustawia. Opisano to w~rozdziale~\ref{ch:rozwoj}
+jako kierunek rozwoju.
+
+\section{Waluta grupy}
+
+Każda grupa ma jedną walutę, nadawaną przy tworzeniu i~niezmienną. Expense Service odrzuca
+wydatki i~spłaty w~innej walucie, a~więc salda grupy nie wymagają przeliczeń.

@@ -1,0 +1,40 @@
+@startuml
+!include include/style.puml
+skinparam wrapWidth 400
+skinparam maxMessageSize 400
+hide circle
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 40
+
+entity "groups" as groups {
+  * id : UUID <<PK>>
+  --
+  * name : VARCHAR(150)
+  * created_by : UUID
+  * currency : VARCHAR(3)
+  * created_ts : TIMESTAMPTZ
+}
+
+entity "group_memberships" as mem {
+  * group_id : UUID <<PK, FK>>
+  * user_id : UUID <<PK>>
+  --
+  * role : VARCHAR(20)
+  * joined_ts : TIMESTAMPTZ
+}
+
+entity "group_invitations" as inv {
+  * id : UUID <<PK>>
+  --
+  * group_id : UUID <<FK>>
+  * invited_user : UUID
+  * invited_by : UUID
+  * status : VARCHAR(20)
+  responded_ts : TIMESTAMPTZ
+  * created_ts : TIMESTAMPTZ
+}
+
+groups ||--|{ mem
+groups ||--o{ inv
+@enduml

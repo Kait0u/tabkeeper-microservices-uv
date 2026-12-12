@@ -1,0 +1,46 @@
+@startuml
+!include include/style.puml
+skinparam wrapWidth 400
+skinparam maxMessageSize 400
+hide circle
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 30
+
+entity "users" as users {
+  * id : UUID <<PK>>
+  --
+  * email : VARCHAR(320)
+  * display_name : VARCHAR(100)
+  * status : VARCHAR(20)
+  * created_ts : TIMESTAMPTZ
+  * updated_ts : TIMESTAMPTZ
+}
+
+entity "user_credentials" as cred {
+  * user_id : UUID <<PK, FK>>
+  --
+  * password_hash : TEXT
+  * created_ts : TIMESTAMPTZ
+  * updated_ts : TIMESTAMPTZ
+}
+
+entity "refresh_sessions" as sess {
+  * id : UUID <<PK>>
+  --
+  * user_id : UUID <<FK>>
+  * expires_at : TIMESTAMPTZ
+  revoked_at : TIMESTAMPTZ
+}
+
+entity "refresh_tokens" as tok {
+  * token_hash : VARCHAR(64) <<PK>>
+  --
+  * session_id : UUID <<FK>>
+  * consumed : BOOLEAN
+}
+
+users ||--o| cred
+users ||--o{ sess
+sess ||--o{ tok
+@enduml

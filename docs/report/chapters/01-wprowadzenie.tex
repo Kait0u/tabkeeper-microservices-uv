@@ -83,7 +83,7 @@ zgadza się z~bilansem jego udziałów (32 USD) pomniejszonym o~to, co sam zapł
 \label{sec:zasady}
 
 Dla uproszczenia przyjęto następujące zasady, które są konsekwentnie stosowane
-w~implementacji (szczegóły algorytmów opisano w~rozdziale~\ref{ch:mikrouslugi}):
+w~implementacji (szczegóły algorytmów opisano w~rozdziale~\ref{ch:expense}):
 
 \begin{itemize}
   \item \textbf{Kompensacja zobowiązań wzajemnych.} Rejestrując wydatek, system najpierw
@@ -132,8 +132,9 @@ Dokument ma następującą strukturę:
 \begin{itemize}
   \item rozdział~\ref{ch:architektura} przedstawia architekturę systemu, jego
     infrastrukturę i~typowe przepływy żądań;
-  \item rozdział~\ref{ch:mikrouslugi} opisuje każdą z~czterech mikrousług: model danych,
-    odpowiedzialność, interfejs oraz kluczowe algorytmy, w~tym obliczanie sald;
+  \item rozdziały \ref{ch:user}--\ref{ch:notification} opisują kolejno cztery mikrousługi:
+    model danych, odpowiedzialność, interfejs i~kluczowe algorytmy; najobszerniej opisano
+    Expense Service (rozdział~\ref{ch:expense}), w~którym obliczane są salda;
   \item rozdział~\ref{ch:brama} opisuje bramę API i~publiczny interfejs REST;
   \item rozdział~\ref{ch:uzytkowanie} wyjaśnia, jak uruchomić i~przetestować aplikację;
   \item rozdział~\ref{ch:dobrowolne} omawia zrealizowane elementy dobrowolne;
