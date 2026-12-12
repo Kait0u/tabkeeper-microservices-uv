@@ -1,7 +1,7 @@
 \reportchapter{Brama API}
 \label{ch:brama}
 
-Brama API (ang.\ \emph{API gateway}) jest jedynym elementem systemu dostępnym dla klientów:
+Brama API (\emph{API gateway}) jest jedynym elementem systemu dostępnym dla klientów:
 wystawia interfejs REST w~formacie JSON, a~wewnątrz systemu wywołuje usługi przez gRPC. Ze
 względu na konieczność mapowania JSON na gRPC autor zdecydował się napisać \textbf{własne,
 proste rozwiązanie oparte na kontrolerach Spring Boot}: każda operacja REST to metoda
@@ -14,13 +14,13 @@ połączenia, obsługa błędów).
 
 \section{Przebieg żądania}
 
-Brama, dostępna wyłącznie przez HTTPS (sekcja~\ref{sec:https}), weryfikuje token JWT lokalnie.
+Brama, dostępna wyłącznie przez HTTPS, weryfikuje token JWT lokalnie.
 Bez tokenu dostępne są tylko rejestracja, logowanie, odświeżanie i~wylogowanie, dokumentacja
-(Swagger UI) oraz uproszczony \texttt{/actuator/health}. Dalej brama przekazuje \textbf{ten sam token}
+(Swagger UI) oraz~uproszczone informacje o~zdrowiu. Dalej brama przekazuje \textbf{ten sam token}
 w~wywołaniu gRPC (rysunek~\ref{fig:brama-zadanie}). Usługa docelowa sprawdza go ponownie
 i~sama decyduje o~uprawnieniach, np.\ czy użytkownik należy do grupy, więc brama nie jest jedyną
 linią obrony. Każde wywołanie ma termin (3 s dla odczytu, 5 s dla zapisu), a~adresy instancji brama
-pobiera z~Eureki i~odświeża co 5 sekund (sekcja~\ref{sec:odpornosc}).
+pobiera z~Eureki i~odświeża co 5 sekund.
 
 \begin{figure}[H]
   \centering
