@@ -1,3 +1,268 @@
 \reportchapter{Architektura systemu}
 \label{ch:architektura}
-\PlaceholderNote
+
+\section{Przegląd architektury}
+\label{sec:przeglad}
+
+Tabkeeper zbudowano w~architekturze mikrousługowej. Zamiast jednej, monolitycznej aplikacji
+system tworzy zbiór niezależnych usług. Każda odpowiada za jeden obszar biznesowy,
+ma własny kod i~własne wdrożenie, a~jeżeli przechowuje dane - również własną bazę danych.
+Usługi działają w~osobnych kontenerach i~komunikują się wyłącznie przez sieć.
+Rysunek~\ref{fig:architektura} przedstawia całość systemu aplikacyjnego.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{architektura}
+  \caption{Architektura systemu: usługi aplikacyjne, bazy danych, kolejka zdarzeń i~serwer
+    poczty. Cztery mikrousługi wyróżniono ciemnym tłem i~grubą ramką. Linia ciągła oznacza
+    wywołanie synchroniczne, przerywana - zdarzenie asynchroniczne.}
+  \label{fig:architektura}
+\end{figure}
+
+Klient (przeglądarka z~interfejsem Swagger UI lub kolekcja żądań Bruno) komunikuje się
+wyłącznie z~\textbf{bramą API}. To jedyny element wystawiony jako publiczny interfejs
+systemu: przyjmuje żądania REST w~formacie JSON przez HTTPS, weryfikuje tokeny JWT i~tłumaczy
+żądania na wywołania gRPC kierowane do właściwych usług. Za logikę biznesową odpowiadają
+cztery mikrousługi:
+
+\begin{itemize}
+  \item \textbf{User Service} - użytkownicy, logowanie i~wydawanie tokenów;
+  \item \textbf{Group Service} - grupy, członkostwa i~zaproszenia;
+  \item \textbf{Expense Service} - wydatki, spłaty i~obliczanie sald;
+  \item \textbf{Notification Service} - powiadomienia e-mail wysyłane w~reakcji na
+    zdarzenia w~pozostałych usługach.
+\end{itemize}
+
+Trzy pierwsze usługi mają własne bazy PostgreSQL. Notification Service nie przechowuje
+danych: korzysta z~informacji zawartych w~zdarzeniach oraz z~danych pobieranych od innych
+usług. Wiadomości trafiają na serwer SMTP, którym w~środowisku deweloperskim jest
+Mailpit - lokalna usługa przechwytująca pocztę i~pokazująca ją w~przeglądarce.
+
+\section{Komponenty systemu}
+
+\begin{table}[H]
+  \centering
+  \caption{Komponenty aplikacyjne.}
+  \label{tab:komponenty}
+  \small
+  \begin{tabularx}{\textwidth}{@{}p{3.6cm}Xp{3.3cm}@{}}
+    \toprule
+    Komponent & Rola & Dostęp \\
+    \midrule
+    Brama API & Publiczny interfejs REST, uwierzytelnianie, przekazywanie żądań do usług & HTTPS, port 8443 \\
+    User Service & Konta użytkowników, logowanie, tokeny; baza użytkowników & gRPC, port 9090 \\
+    Group Service & Grupy, członkostwa, zaproszenia; baza grup & gRPC, port 9091 \\
+    Expense Service & Wydatki, spłaty, salda; baza wydatków & gRPC, port 9092 \\
+    Notification Service & Odbiór zdarzeń, tworzenie i~wysyłka e-maili & brak własnego interfejsu \\
+    Bazy PostgreSQL (3) & Osobna baza każdej z~trzech usług, wersja 18 & porty 5432--5434 \\
+    RabbitMQ & Broker zdarzeń między usługami & AMQP, port 5672 \\
+    Mailpit & Lokalny serwer SMTP z~podglądem poczty & SMTP 1025, interfejs 8025 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Wszystkie usługi napisano w~języku Java 25 z~użyciem Spring Boot 4. Usługi budowane są
+wspólnym narzędziem (Gradle) jako moduły jednego repozytorium; wspólny kod, taki jak
+kontrakty gRPC czy biblioteka uwierzytelniania, trafia do modułów współdzielonych.
+
+\section{Style komunikacji}
+
+System łączy trzy sposoby komunikacji, dobrane do charakteru danej interakcji.
+
+\subsection{REST na brzegu systemu}
+
+Z~perspektywy klienta Tabkeeper jest zwykłym interfejsem REST. Ścieżki mają prefiks
+\texttt{/api/v1}, dane przesyłane są w~formacie JSON, a~uwierzytelnienie następuje
+nagłówkiem \texttt{Authorization: Bearer} z~tokenem JWT. Szczegóły interfejsu opisano
+w~rozdziale~\ref{ch:brama}.
+
+\subsection{gRPC między usługami}
+
+Usługi wywołują się nawzajem przez gRPC. Kontrakty zapisano w~plikach \texttt{.proto},
+wspólnych dla wywołującego i~wywoływanego, a~z~nich generowany jest kod w~języku Java, więc
+oba końce rozmowy korzystają z~tych samych, silnie typowanych komunikatów. Pakiety
+kontraktów mają numer wersji (\texttt{v1}). Adresy usług nie są zapisane na stałe:
+wywołujący pytają o~nie rejestr usług (sekcja~\ref{sec:infrastruktura}).
+
+\begin{table}[H]
+  \centering
+  \caption{Kto wywołuje kogo synchronicznie.}
+  \label{tab:wywolania}
+  \small
+  \begin{tabularx}{\textwidth}{@{}p{3.2cm}p{3.6cm}X@{}}
+    \toprule
+    Wywołujący & Wywoływana usługa & Cel \\
+    \midrule
+    Brama API & User, Group, Expense & obsługa żądań klienta \\
+    Expense Service & Group Service & sprawdzenie członków i~waluty grupy przed zapisem wydatku \\
+    Notification Service & Group Service & pobranie nazwy grupy do treści e-maila \\
+    Notification Service & User Service & pobranie imienia i~adresu e-mail adresata \\
+    Expense i~Notification & User Service & uzyskanie krótkotrwałego tokenu maszynowego \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Wywołania między usługami nie są anonimowe. Usługa, która wywołuje inną w~imieniu systemu,
+a~nie użytkownika, uwierzytelnia się krótkotrwałym \emph{tokenem maszynowym}, wydawanym przez
+User Service po podaniu poświadczeń tej usługi. Odbiorca decyduje, które metody wolno jej
+wywołać. Mechanizm opisano w~rozdziale~\ref{ch:dobrowolne}.
+
+\subsection{Zdarzenia asynchroniczne w~RabbitMQ}
+
+Tam, gdzie nadawca nie musi czekać na odpowiedź, usługi publikują zdarzenia w~brokerze
+RabbitMQ. Wszystkie trafiają do jednej wymiany \texttt{tabkeeper.events}, a~z~niej do
+trwałych kolejek, z~których korzysta Notification Service. Zdarzenia są serializowane do JSON.
+
+\begin{table}[H]
+  \centering
+  \caption{Zdarzenia publikowane przez usługi.}
+  \label{tab:zdarzenia}
+  \small
+  \begin{tabularx}{\textwidth}{@{}p{2.8cm}p{4.0cm}X@{}}
+    \toprule
+    Producent & Klucz routingu & Zdarzenie i~skutek \\
+    \midrule
+    User Service & \texttt{user.created} & utworzono konto: e-mail powitalny \\
+    Group Service & \texttt{groupinvite.created} & utworzono zaproszenie: e-mail do zaproszonego i~potwierdzenie dla zapraszającego \\
+    Group Service & \texttt{groupinvite.accepted} & przyjęto zaproszenie: e-maile do zapraszającego i~nowego członka \\
+    Expense Service & \texttt{expense.created} & zapisano wydatek: e-maile do płatnika i~uczestników \\
+    Expense Service & \texttt{repayment.created} & zapisano spłatę: e-maile do spłacającego i~odbiorcy \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Zdarzenie jest publikowane dopiero \emph{po zatwierdzeniu transakcji bazodanowej}, która
+zmienia dane. Dzięki temu nikt nie dostaje powiadomienia o~operacji, która została
+wycofana.
+
+\subsection{Dlaczego podejście hybrydowe}
+
+Wybór między wywołaniem synchronicznym a~zdarzeniem wynika z~pytania, czy nadawca potrzebuje
+odpowiedzi. Expense Service musi znać członków i~walutę grupy, zanim zapisze wydatek, więc
+pyta Group Service i~czeka na wynik. Wysyłka e-maila nie jest natomiast warunkiem
+zapisania wydatku: gdyby serwer poczty chwilowo nie działał, wydatek powinien mimo to
+zostać zarejestrowany. Dlatego powiadomienia są odłączone od żądania klienta i~obsługiwane
+asynchronicznie.
+
+\section{Dane}
+
+Każda usługa przechowująca dane ma \textbf{własną bazę PostgreSQL}, do której nikt inny nie
+sięga. Struktura baz jest tworzona migracjami (Flyway) uruchamianymi przy starcie usługi.
+Konsekwencją jest brak zapytań łączących tabele różnych usług: informacje należące do innej
+usługi pobiera się przez jej interfejs gRPC, a~obiekty z~różnych usług odwołują się do siebie
+wyłącznie identyfikatorami (UUID). Przykładowo Expense Service nie przechowuje listy członków
+grupy; przy każdym zapisie pyta o~nią Group Service. Modele danych poszczególnych usług
+przedstawiono w~rozdziale~\ref{ch:mikrouslugi}.
+
+\section{Infrastruktura wspierająca}
+\label{sec:infrastruktura}
+
+Obok usług aplikacyjnych działa zestaw komponentów, które nie realizują logiki biznesowej,
+lecz umożliwiają działanie, konfigurację i~obserwację systemu
+(rysunek~\ref{fig:infrastruktura}).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{infrastruktura}
+  \caption{Infrastruktura wspierająca: rejestr usług, konfiguracja i~narzędzia obserwowalności.}
+  \label{fig:infrastruktura}
+\end{figure}
+
+\begin{description}
+  \item[Eureka] - rejestr usług. Każda usługa zgłasza się do niego przy starcie, a~potem
+    okresowo potwierdza, że działa. Brama i~usługi pytają Eurekę o~aktualny adres wywoływanej
+    usługi, zamiast znać go z~góry.
+  \item[Config Server] - serwer konfiguracji. Przechowuje ustawienia wspólne i~specyficzne
+    dla poszczególnych usług, które usługi pobierają przy starcie. Działa w~wydzielonej sieci
+    wewnętrznej, niedostępnej z~zewnątrz.
+  \item[Jaeger] - gromadzi ślady rozproszone, czyli zapis drogi pojedynczego żądania przez
+    wszystkie usługi.
+  \item[Prometheus i~Grafana] - pierwszy zbiera metryki działania usług, druga przedstawia
+    je na pulpicie.
+  \item[Dozzle] - przeglądarka logów kontenerów.
+\end{description}
+
+Działanie każdego z~tych elementów opisano w~rozdziale~\ref{ch:dobrowolne}.
+
+\section{Wdrożenie i sieci}
+
+Całość uruchamia się jednym poleceniem Docker Compose, które tworzy 16 kontenerów. Każda
+usługa Java jest budowana do pliku JAR, który trafia do obrazu opartego na
+Amazon Corretto 25. Kontenery są połączone trzema sieciami Docker, co ogranicza, kto może
+z~kim rozmawiać.
+
+\begin{table}[H]
+  \centering
+  \caption{Sieci Docker.}
+  \label{tab:sieci}
+  \small
+  \begin{tabularx}{\textwidth}{@{}p{2.4cm}X@{}}
+    \toprule
+    Sieć & Przeznaczenie \\
+    \midrule
+    \texttt{default} & Ruch aplikacyjny: bramy, usług, baz danych, brokera, rejestru Eureka oraz narzędzi obserwowalności \\
+    \texttt{confignet} & Sieć \emph{wewnętrzna}, bez dostępu do świata zewnętrznego. Łączy wyłącznie Config Server z~pięcioma usługami, które pobierają konfigurację \\
+    \texttt{mailpit} & Łączy tylko Notification Service z~serwerem poczty \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Jedynym elementem przewidzianym jako publiczny punkt wejścia jest brama (port 8443).
+W~środowisku deweloperskim część pozostałych portów jest dodatkowo opublikowana na hoście
+dla wygody testowania (bazy danych, broker, porty gRPC, rejestr usług, przeglądarka logów);
+interfejsy Jaegera, Prometheusa, Grafany i~poczty (Mailpit) są dostępne tylko z~lokalnej
+maszyny.
+
+\section{Przykładowe przepływy}
+
+Poniższe przepływy pokazują, jak opisane elementy współpracują przy dwóch typowych
+operacjach.
+
+\subsection{Rejestracja użytkownika}
+
+Rysunek~\ref{fig:rejestracja} pokazuje najprostszy przypadek: założenie konta.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{przeplyw-rejestracja}
+  \caption{Przepływ rejestracji użytkownika.}
+  \label{fig:rejestracja}
+\end{figure}
+
+Klient wysyła żądanie do bramy (1), która przekazuje je do User Service (2). Usługa zapisuje
+użytkownika w~swojej bazie w~jednej transakcji (3) i~dopiero po jej zatwierdzeniu publikuje
+zdarzenie \texttt{user.created} (4). Odpowiedź wraca do klienta (5, 6) niezależnie od dalszych
+kroków. Notification Service odbiera zdarzenie (7) i~wysyła e-mail powitalny (8).
+
+\subsection{Dodanie wydatku}
+
+Rysunki~\ref{fig:wydatek} i~\ref{fig:wydatek-powiadomienie} pokazują ten sam przepływ w~dwóch
+częściach: synchronicznej, z~której korzysta klient, i~asynchronicznej, wykonywanej w~tle.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\linewidth]{przeplyw-wydatek}
+  \caption{Dodanie wydatku: część synchroniczna.}
+  \label{fig:wydatek}
+\end{figure}
+
+Żądanie przychodzi do bramy z~tokenem użytkownika, który brama weryfikuje (1--2), po czym
+przekazuje wywołanie do Expense Service razem z~tym tokenem (3). Expense Service ponownie
+sprawdza token i~uprawnienia użytkownika (4); każda usługa weryfikuje tożsamość samodzielnie,
+nie polegając na tym, że zrobiła to brama. Następnie pyta Group Service o~walutę i~członków
+grupy (5--6), używając tokenu maszynowego, bo to wywołanie wykonuje sama usługa. Po
+walidacji kwot i~udziałów (7) zapisuje wydatek w~jednej transakcji, blokując wiersz grupy, aby
+zapisy dla tej samej grupy były wykonywane po kolei (8). Dopiero po zatwierdzeniu transakcji
+publikuje zdarzenie \texttt{expense.created} (9) i~zwraca odpowiedź (10--11).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\linewidth]{przeplyw-wydatek-powiadomienie}
+  \caption{Dodanie wydatku: część asynchroniczna.}
+  \label{fig:wydatek-powiadomienie}
+\end{figure}
+
+W~tle Notification Service odbiera zdarzenie (1) i~uzupełnia je danymi, których zdarzenie
+nie zawiera: pobiera nazwę grupy (2--3) oraz imię i~adres e-mail każdego uczestnika (4--5).
+Następnie wysyła wiadomość do płatnika i~osobną do każdego uczestnika (6). Dane kontaktowe
+są pobierane na bieżąco i~krótko buforowane, więc zdarzenie nie musi ich przenosić.

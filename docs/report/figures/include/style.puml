@@ -7,5 +7,5 @@ skinparam roundCorner 6
 skinparam ArrowThickness 1
 skinparam dpi 150
 skinparam sequenceMessageAlign center
-skinparam wrapWidth 220
-skinparam maxMessageSize 220
+skinparam wrapWidth 130
+skinparam maxMessageSize 130

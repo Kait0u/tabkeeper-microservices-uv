@@ -1,0 +1,21 @@
+@startuml
+!include include/style.puml
+autonumber
+
+actor Klient
+participant "Brama\nAPI" as GW
+participant "User\nService" as US
+queue "RabbitMQ" as MQ
+participant "Notification\nService" as NS
+participant "Mailpit" as MP
+
+Klient -> GW : POST /api/v1/users
+GW -> US : CreateUser (gRPC)
+US -> US : zapis użytkownika w bazie\n(jedna transakcja)
+US -> MQ : user.created\n(po zatwierdzeniu transakcji)
+US --> GW : dane użytkownika
+GW --> Klient : 201 Created
+
+MQ -> NS : user.created
+NS -> MP : e-mail powitalny (SMTP)
+@enduml

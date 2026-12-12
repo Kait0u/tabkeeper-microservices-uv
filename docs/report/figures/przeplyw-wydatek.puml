@@ -1,0 +1,22 @@
+@startuml
+!include include/style.puml
+autonumber
+
+actor Klient
+participant "Brama\nAPI" as GW
+participant "Expense\nService" as ES
+participant "Group\nService" as GS
+queue "RabbitMQ" as MQ
+
+Klient -> GW : POST /api/v1/expenses,\nBearer JWT
+GW -> GW : weryfikacja JWT
+GW -> ES : CreateExpense (gRPC),\ntoken użytkownika
+ES -> ES : weryfikacja JWT i uprawnień
+ES -> GS : GetGroup (token maszynowy)
+GS --> ES : waluta i członkowie grupy
+ES -> ES : walidacja kwot i udziałów
+ES -> ES : blokada grupy i zapis wydatku\nw bazie (jedna transakcja)
+ES -> MQ : expense.created\n(po zatwierdzeniu transakcji)
+ES --> GW : zapisany wydatek
+GW --> Klient : 201 Created
+@enduml

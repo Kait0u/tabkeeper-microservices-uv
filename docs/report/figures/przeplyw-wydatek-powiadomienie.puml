@@ -1,0 +1,17 @@
+@startuml
+!include include/style.puml
+autonumber
+
+queue "RabbitMQ" as MQ
+participant "Notification\nService" as NS
+participant "Group\nService" as GS
+participant "User\nService" as US
+participant "Mailpit" as MP
+
+MQ -> NS : expense.created
+NS -> GS : GetGroup (nazwa grupy)
+GS --> NS : nazwa grupy
+NS -> US : GetUser (każdy uczestnik)
+US --> NS : imię i adres e-mail
+NS -> MP : e-mail do płatnika\ni do każdego uczestnika (SMTP)
+@enduml

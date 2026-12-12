@@ -1,0 +1,48 @@
+@startuml
+!include include/style.puml
+skinparam componentStyle rectangle
+skinparam nodesep 22
+skinparam ranksep 28
+
+' Cztery mikrousługi wyróżniono ciemniejszym tłem, grubą ramką i pogrubionym tekstem.
+skinparam rectangle<<usluga>> {
+  BackgroundColor #C8C8C8
+  BorderColor #000000
+  BorderThickness 3
+  FontStyle bold
+}
+hide stereotype
+
+actor "Klient" as Client
+
+rectangle "Brama API\nREST, HTTPS :8443" as GW
+
+rectangle "Mikrousługi domenowe" as DOMAIN {
+  rectangle "User Service\ngRPC :9090" as US <<usluga>>
+  rectangle "Group Service\ngRPC :9091" as GS <<usluga>>
+  rectangle "Expense Service\ngRPC :9092" as ES <<usluga>>
+
+  database "PostgreSQL\nużytkownicy" as DBU
+  database "PostgreSQL\ngrupy" as DBG
+  database "PostgreSQL\nwydatki" as DBE
+
+  US -[hidden]right-> GS
+  GS -[hidden]right-> ES
+  US -down- DBU
+  GS -down- DBG
+  ES -down- DBE
+  ES -left-> GS : gRPC
+}
+
+queue "RabbitMQ\ntabkeeper.events" as MQ
+rectangle "Notification\nService" as NS <<usluga>>
+rectangle "Mailpit\nSMTP :1025" as MP
+
+Client -down-> GW : REST / JSON
+GW -down-> DOMAIN : gRPC
+
+DOMAIN .right.> MQ : zdarzenia
+MQ .down.> NS : zdarzenia
+NS -left-> DOMAIN : gRPC
+NS -down-> MP : SMTP
+@enduml
