@@ -44,7 +44,7 @@ containers ──stdout──▶ Docker ──▶ Dozzle :9999 (live log viewer)
 | Component | Image | Host address | Storage |
 |---|---|---|---|
 | Prometheus | `prom/prometheus:v3.13.7` (the 3.13 long-term-support line) | `127.0.0.1:9095` | named volume `tabkeeper_prometheus_data`, 15 days of history (the default) |
-| Grafana | `grafana/grafana:13.4.0` | `127.0.0.1:3000` | none; everything is provisioned from files |
+| Grafana | `grafana/grafana:13.4.0` | `127.0.0.1:3000` | none, everything is provisioned from files |
 | Dozzle | `amir20/dozzle:main-alpine` | `0.0.0.0:9999` | none |
 
 Prometheus is published on host port 9095 because 9090 is used by User Service. Containers reach
@@ -55,8 +55,8 @@ it as `prometheus:9090`.
 ### Push instead of scrape
 
 Prometheus normally *scrapes*: it visits each service's HTTP metrics endpoint. User, Group,
-Expense and Notification serve only gRPC (or nothing), so there is no such endpoint. Instead each
-service **pushes** its metrics.
+Expense and Notification serve only gRPC (or nothing), so there is no such endpoint. Each
+service pushes its metrics instead.
 
 The exporter already shipped with the tracing starter (`spring-boot-starter-opentelemetry`), so
 no new application dependency was needed. Prometheus accepts pushes when started with
@@ -86,8 +86,8 @@ management:
 | Setting | Effect |
 |---|---|
 | `enabled: true` | Turns the exporter on |
-| `url` | Where to push; override with `OTLP_METRICS_ENDPOINT` |
-| `step: 10s` | Push interval; the default is 60 s, which makes a demonstration sluggish |
+| `url` | Where to push. Override with `OTLP_METRICS_ENDPOINT` |
+| `step: 10s` | Push interval. The default is 60 s, which makes a demonstration sluggish |
 | `percentiles-histogram` | Records duration buckets for REST requests, incoming gRPC calls and RabbitMQ listeners. Without them only averages exist, and percentiles cannot be calculated |
 
 Prometheus uses the service name (`spring.application.name`) as the `job` label, for example
@@ -97,10 +97,10 @@ Prometheus uses the service name (`spring.application.name`) as the `job` label,
 
 Spring Boot and Micrometer produce all of these without application code:
 
-- JVM memory, garbage collection, threads, CPU and uptime;
-- REST requests handled by the gateway;
-- incoming and outgoing gRPC calls, from the same instrumentation used for tracing;
-- RabbitMQ publishing and listening;
+- JVM memory, garbage collection, threads, CPU and uptime.
+- REST requests handled by the gateway.
+- Incoming and outgoing gRPC calls, from the same instrumentation used for tracing.
+- RabbitMQ publishing and listening.
 - Caffeine cache hits and misses in Notification Service, enabled by `recordStats` (see
   [caching.md](caching.md)).
 
@@ -149,7 +149,7 @@ docker/grafana/
     └── .gitkeep
 ```
 
-Grafana expects all four provisioning folders; with any missing it logs errors. The `.gitkeep`
+Grafana expects all four provisioning folders and logs errors if any is missing. The `.gitkeep`
 files let Git keep the empty ones, and Grafana skips them with a harmless warning.
 
 | File | Content |
@@ -162,7 +162,7 @@ password from the `GRAFANA_ADMIN_PASSWORD` variable, which Compose requires and 
 the ignored `.env` file.
 
 Because the dashboard is provisioned, changes made in the browser are not saved. Edit the JSON
-file; Grafana reloads it within about 10 seconds.
+file. Grafana reloads it within about 10 seconds.
 
 ## 7. Dashboard
 
@@ -188,8 +188,8 @@ shows the last 15 minutes by default.
 
 It combines two views:
 
-- **HTTP 5xx** at the gateway, drawn as zero when there are none.
-- **Failed gRPC calls as seen by the caller** with status `UNKNOWN`, `INTERNAL`, `UNAVAILABLE`,
+- HTTP 5xx at the gateway, drawn as zero when there are none.
+- Failed gRPC calls as seen by the caller, with status `UNKNOWN`, `INTERNAL`, `UNAVAILABLE`,
   `UNIMPLEMENTED`, `DEADLINE_EXCEEDED` or `DATA_LOSS`.
 
 The caller's view is used because a service that is down cannot report its own failures. Normal
@@ -201,7 +201,7 @@ refusals such as `NOT_FOUND` or `PERMISSION_DENIED` are not counted as errors.
   counter that appears already at 1 has not visibly risen. This is why the RabbitMQ panel shows
   totals instead.
 - A graph is empty until there is traffic. Run the Bruno workflow to populate it.
-- Counts restart when a service restarts; the totals in panels 7 and 8 are per service run.
+- Counts restart when a service restarts. The totals in panels 7 and 8 are per service run.
 
 ### Metric names
 
@@ -220,10 +220,10 @@ Micrometer meter `http.server.requests` is stored as
 
 ### Viewing
 
-Services write to standard output, which Docker keeps. **Dozzle** shows them live in the browser
+Services write to standard output, which Docker keeps. Dozzle shows them live in the browser
 at `http://localhost:9999`. It lists only containers carrying the label
 `dev.tabkeeper.logs=true`: the gateway, discovery and the four services. Logs are not stored
-centrally or searchable across time; they last as long as the container.
+centrally or searchable across time. They last as long as the container.
 
 ### Correlation
 
@@ -262,11 +262,11 @@ Sending expense receipt to payer 435375f4-9cef-41f2-bd23-1ba8c86ad957 - [email].
 - The address is still used to send the mail; only logging changed.
 - User IDs are still logged, so a line can be tied to a person through the database.
 
-**New log statements must not print email addresses**; use the constant.
+New log statements must not print email addresses. Use the constant.
 
 Considered and not used: a Logback pattern that masks anything resembling an address
-(`a***@***k`). It works without touching the code, but it hides the problem instead of removing
-it.
+(`a***@***k`). It works without touching the code, but the log statements would still contain the
+addresses.
 
 ### Secrets
 
@@ -291,12 +291,12 @@ Carried out on the running Compose deployment after the Bruno workflow:
 | Check | Result |
 |---|---|
 | Services pushing metrics | All five appeared as separate `job` values |
-| Dashboard | Loads with 10 panels; every query returns data |
+| Dashboard | Loads with 10 panels, every query returns data |
 | Histograms | `_bucket` series exist for REST, gRPC and RabbitMQ |
 | Cache panel | Hit ratios agreed with the observed lookups |
 | RabbitMQ panel | All five queues counted |
-| Failure test | With Group Service stopped, "Services reporting" fell to 4; group creation returned 503; Prometheus recorded about 9 or 10 HTTP 503 responses on `/api/v1/groups` and the same number of gRPC `UNAVAILABLE` calls; after restarting it, the stat returned to 5 |
-| Log audit | No email address, token, password hash or secret in any service's log after a full workflow; 32 `[email]` placeholders in the User and Notification logs at the time of the check |
+| Failure test | With Group Service stopped, "Services reporting" fell to 4. Group creation returned 503. Prometheus recorded about 9 or 10 HTTP 503 responses on `/api/v1/groups` and the same number of gRPC `UNAVAILABLE` calls. After restarting it, the stat returned to 5 |
+| Log audit | No email address, token, password hash or secret in any service's log after a full workflow. 32 `[email]` placeholders in the User and Notification logs at the time of the check |
 | Mail delivery | Mailpit received all 10 emails of the workflow with the real recipients |
 
 The metrics also exposed a real fault: during a restart test the gateway returned 502 and 503
@@ -332,13 +332,13 @@ Compose refuses to start Grafana without `GRAFANA_ADMIN_PASSWORD`.
 - No alerting: nothing notifies anyone of a failure.
 - Only application metrics. Databases, the RabbitMQ broker, Eureka, Config Server and Jaeger are
   not monitored.
-- Metrics are pushed once every 10 seconds with no buffering; samples are lost while Prometheus
+- Metrics are pushed once every 10 seconds with no buffering. Samples are lost while Prometheus
   is down.
-- Prometheus and Grafana use plain HTTP; Grafana has a single administrator account. Prometheus
+- Prometheus and Grafana use plain HTTP. Grafana has a single administrator account. Prometheus
   accepts pushes from anyone on the Compose network.
 - History is kept for 15 days, on one node.
 - Logs are not aggregated or searchable after a container is removed, and Dozzle is exposed on
   all interfaces without authentication.
 - Per-second panels can miss the first occurrence of a rare event.
-- Metrics, traces and logs are linked by the trace ID in the logs only; Grafana is not connected
+- Metrics, traces and logs are linked by the trace ID in the logs only. Grafana is not connected
   to Jaeger.

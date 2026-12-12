@@ -49,8 +49,8 @@ Backends considered:
 | Backend | Assessment |
 |---|---|
 | Jaeger (chosen) | One container with collector, storage and UI; accepts OTLP, so switching backends later is easy |
-| Zipkin | Equally easy to run; older, and Spring pairs it with a different tracer and format by default |
-| Grafana Tempo | Stores traces only; also needs Grafana and more configuration |
+| Zipkin | Equally easy to run, older, and Spring pairs it with a different tracer and format by default |
+| Grafana Tempo | Stores traces only and also needs Grafana and more configuration |
 
 ## 4. Architecture
 
@@ -98,7 +98,7 @@ This is done in six client configuration classes:
 | Expense | Group |
 | Notification | User, Group |
 
-**A new channel must do the same**, otherwise the receiving service starts a separate trace.
+A new channel must do the same, otherwise the receiving service starts a separate trace.
 
 ### Machine authentication is not linked
 
@@ -117,11 +117,11 @@ Settings are served by Config Server (see [configuration.md](configuration.md)).
 
 | Setting | Value | Reason |
 |---|---|---|
-| `management.tracing.sampling.probability` | `1.0` | Record every request; the default is 10% |
-| `management.opentelemetry.tracing.export.otlp.endpoint` | `http://jaeger:4318/v1/traces` | Destination; override with `OTLP_TRACING_ENDPOINT` |
+| `management.tracing.sampling.probability` | `1.0` | Record every request. The default is 10% |
+| `management.opentelemetry.tracing.export.otlp.endpoint` | `http://jaeger:4318/v1/traces` | Destination. Override with `OTLP_TRACING_ENDPOINT` |
 | `spring.rabbitmq.template.observation-enabled` | `true` | Trace publishing |
 | `spring.rabbitmq.listener.simple.observation-enabled` | `true` | Trace consuming |
-| `management.otlp.metrics.export.enabled` | `true` | The starter also exports metrics; they go to Prometheus (see [monitoring.md](monitoring.md)) |
+| `management.otlp.metrics.export.enabled` | `true` | The starter also exports metrics, which go to Prometheus (see [monitoring.md](monitoring.md)) |
 | `management.observations.enable.spring.security` | `false` | Hides internal security-filter spans |
 | `management.observations.enable.tasks.scheduled` | `false` | Hides the 5-second gRPC discovery tasks |
 
@@ -142,7 +142,7 @@ jaeger:
   ports: [ "127.0.0.1:16686:16686" ]
 ```
 
-- Only the UI is published, and only to the local machine; it has no login.
+- Only the UI is published, and only to the local machine and has no login.
 - Port 4318 is reachable by the services on the Compose network and is not published.
 - Services do not depend on Jaeger. If it is down, requests still work and their traces are lost.
 
@@ -227,7 +227,7 @@ Checked on the Compose deployment after running the Bruno workflow:
 
 - 26 API requests each produced a single connected trace, with no failed spans.
 - Traces crossed REST, gRPC and RabbitMQ, including the notification service's lookups.
-- Creating expenses and repayments involved all five services; invitations involved four.
+- Creating expenses and repayments involved all five services. Invitations involved four.
 - Log lines, including those of the gRPC logging interceptors, carried the trace ID.
 - No `ERROR` lines in the five services.
 - After the gateway filter was added, no new Eureka traces appeared in about 110 seconds.
@@ -238,7 +238,7 @@ Checked on the Compose deployment after running the Bruno workflow:
 - Traces are kept in memory and are lost when Jaeger restarts. Persistence would need a Jaeger
   configuration file with a storage backend such as Badger, and a volume.
 - Span transport and the Jaeger UI use plain HTTP without authentication.
-- Sampling 100% suits a demonstration; a busy system would sample a fraction.
-- Database queries and email delivery have no spans of their own; their time is part of the
+- Sampling 100% suits a demonstration. A busy system would sample a fraction.
+- Database queries and email delivery have no spans of their own. Their time is part of the
   enclosing span.
 - Metrics and dashboards are covered separately in [monitoring.md](monitoring.md).

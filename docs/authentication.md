@@ -15,11 +15,11 @@ JWT signing is not encryption: the payload is readable. Passwords and secrets ar
 claims. There is no global user-role system. Ownership/membership remain relationships
 owned by Group Service.
 
-**HS256 limitation:** every holder of the signing secret can forge user or machine
-identities. The design assumes equally trusted verifier applications; allowlists do not
+HS256 limitation: every holder of the signing secret can forge user or machine
+identities. The design assumes equally trusted verifier applications. Allowlists do not
 isolate a compromised verifier. Rate limiting and immediate token revocation are not
 implemented by this work. The gateway's public API is served over HTTPS (see
-[https.md](https.md)); traffic between services is not encrypted.
+[https.md](https.md)). Traffic between services is not encrypted.
 
 ## 2. User login and credentials
 
@@ -39,7 +39,7 @@ implemented by this work. The gateway's public API is served over HTTPS (see
 
 JWT claims are `sub`, `iss`, `aud`, `iat`, `exp`, `jti`, and `principal_type`.
 User tokens have a UUID subject and `principal_type=user`. Memberships and owner flags
-are deliberately absent, so current relationships can be checked at request time.
+are absent. Current relationships are checked at request time.
 
 Login/refresh responses contain `accessToken`, `tokenType=Bearer`, `accessExpiresAt`,
 `refreshToken`, and `refreshExpiresAt`. Expiries are ISO-8601 timestamps.
@@ -61,7 +61,7 @@ after a lost response triggers replay revocation and requires logging in again.
 ### Logout
 
 `POST /api/v1/auth/logout` accepts a refresh credential and returns HTTP 204.
-It revokes only that session; unknown/repeated credentials are idempotent no-ops at
+It revokes only that session. Unknown/repeated credentials are idempotent no-ops at
 the Auth RPC layer. REST bodies still require a nonblank credential.
 
 Previously issued access JWTs remain valid until expiry, including the verifier's
@@ -93,11 +93,11 @@ sequenceDiagram
 ```
 
 Spring Security filters authenticate HTTP before controllers. `GrpcTokenRelay` reads the
-verified `JwtAuthenticationToken`, never blindly copies a raw HTTP header, and creates a
+verified `JwtAuthenticationToken`, does not copy a raw HTTP header, and creates a
 new stub with `BearerTokenCallCredentials`. Shared stubs/channels retain no caller token.
 
 The HTTP context is thread-bound and cleared by Spring Security after the request.
-The relay runs synchronously; moving it to an executor needs explicit context propagation.
+The relay runs synchronously. Moving it to an executor needs explicit context propagation.
 Incoming gRPC uses `io.grpc.Context`, not Spring's HTTP thread-local context.
 `Contexts.interceptCall` attaches the verified JWT to service callbacks. The RPC layer
 extracts the actor and passes explicit user IDs into authorization helpers.
@@ -109,24 +109,24 @@ extracts the actor and passes explicit user IDs into authorization helpers.
 | Create group | Requested owner must match the verified human |
 | List a user's groups | Requested user must be the verified human |
 | Read group/members/check membership | Caller must belong to that group |
-| Invite someone | Caller must be owner; requested inviter must match caller |
+| Invite someone | Caller must be owner, and requested inviter must match caller |
 | Read/accept invitation | Caller must be the recorded invitee, even before joining |
-| Create expense | Caller must be payer and group member; existing participant validation remains |
-| Record repayment | Caller must be reporter and group member; existing validation requires reporter to be repayer or recipient |
+| Create expense | Caller must be payer and group member. Existing participant validation remains |
+| Record repayment | Caller must be reporter and group member. Existing validation requires reporter to be repayer or recipient |
 | Read expenses/repayments/balances | Caller must belong to the owning/requested group |
 | Read full user profile | Self only, except the Notification machine grant |
-| Exact-email lookup | Authenticated human; only ID and display name returned |
+| Exact-email lookup | Authenticated human. Only ID and display name returned |
 
 The invitee lookup is `GET /api/v1/users/lookup?email=...` and `UserService.FindUserByEmail`.
-It is exact, case-insensitive lookup, not a user-listing endpoint.
+The lookup is exact and case-insensitive. It is not a user-listing endpoint.
 Financial histories filtered for another member remain visible to callers in the same group.
 
 Authorization is enforced at service RPC entry points, not only in the gateway.
 Expense-by-ID reads resolve the owning group before returning data. Financial algorithms
-remain in `ExpenseService`; some requests currently perform an additional group snapshot
+remain in `ExpenseService`. Some requests currently perform an additional group snapshot
 for authorization. Membership decisions are not cached.
 
-Invitation lifecycle behavior was not redesigned: this work checks the accepting user
+Invitation lifecycle behavior was not redesigned. This work checks the accepting user
 but does not add a new repeated-acceptance policy.
 
 ## 5. Machine authentication and allowlists
@@ -135,7 +135,7 @@ Each internal caller has a separate random machine secret. User Service stores o
 SHA-256 digest in configuration. `AuthenticateService(client_id, client_secret)` verifies
 that pair and derives the signed subject from the matched registry entry.
 
-Machine tokens have `principal_type=service`; their subject is `expense-service` or
+Machine tokens have `principal_type=service`, and their subject is `expense-service` or
 `notification-service`. There are no user accounts, refresh tokens, or database sessions
 for these identities. There is no public gateway endpoint for machine authentication.
 
@@ -165,7 +165,7 @@ INFO level, never the token or secret. Reusing a cached token produces no renewa
 
 Discovery/issuer availability failures may fall back to a cached token only while it
 is still valid. Rejected machine
-credentials fail; no expired token is reused. Business operations are never retried by
+credentials fail, and no expired token is reused. Business operations are never retried by
 this mechanism. Refresh margin should be smaller than service-token lifetime.
 
 ### Receiver-owned grants
@@ -193,12 +193,12 @@ HTTP anonymous GETs: root, Swagger/OpenAPI, and basic Actuator health/group path
 Other HTTP requests need a bearer JWT. Health details/components are hidden.
 Security is stateless: no form login, HTTP Basic, saved requests, session authentication,
 or framework logout. CSRF is disabled because credentials use bearer headers, not cookies.
-Token responses use `Cache-Control: no-store`; auth DTOs/results redact `toString()`.
+Token responses use `Cache-Control: no-store`. Auth DTOs/results redact `toString()`.
 
 Omit Authorization headers from registration/login/refresh/logout. An invalid bearer
 header can still be rejected by the HTTP filter even on an otherwise public endpoint.
 
-gRPC registration and all Auth RPCs are public at the JWT layer; each Auth operation
+gRPC registration and all Auth RPCs are public at the JWT layer. Each Auth operation
 checks its own password, refresh credential, or machine secret. Health and reflection
 remain public by exact method allowlist. Protected RPCs reject missing/invalid JWTs,
 missing subjects, and missing/unknown principal types.
@@ -211,7 +211,7 @@ missing subjects, and missing/unknown principal types.
 | Internal machine authentication unavailable | `UNAVAILABLE` | 503 |
 | Upstream deadline | `DEADLINE_EXCEEDED` | 504 |
 
-Service `GlobalGrpcExceptionHandler` classes map domain failures; gateway
+Service `GlobalGrpcExceptionHandler` classes map domain failures, and gateway
 `GrpcExceptionHandler` maps RPC status to ProblemDetail. Spring Security filter-level
 401/403 responses occur before controllers and use framework bearer handling instead.
 No token or credential is included in authentication failure messages.
@@ -220,13 +220,13 @@ No token or credential is included in authentication failure messages.
 
 Paths below are relative to each module's Java package root.
 
-### `shared:security` — `pl.kaitoudev.tabkeeper.shared.security`
+### `shared:security` - `pl.kaitoudev.tabkeeper.shared.security`
 
 | Class | Responsibility |
 |---|---|
-| `JwtProperties` | Issuer, audience, shared secret; startup validation and redaction |
-| `JwtKeyConfig` | HS256 key construction; explicit import, not auto-configuration |
-| `JwtVerificationConfig` | Decoder pinned to HS256; issuer/audience/expiry validation and default 60-second skew |
+| `JwtProperties` | Issuer, audience, shared secret, startup validation and redaction |
+| `JwtKeyConfig` | HS256 key construction, explicit import, not auto-configuration |
+| `JwtVerificationConfig` | Decoder pinned to HS256, issuer/audience/expiry validation and default 60-second skew |
 | `JwtPrincipalClaims` | User/service principal claim constants |
 | `ServiceIdentities` | Receiver-known machine subject constants |
 | `SecretDigests` | SHA-256 hashing and constant-time digest comparison for random credentials |
@@ -242,7 +242,7 @@ Paths below are relative to each module's Java package root.
 | `exception.UnauthenticatedCallerException` | Missing/invalid required caller identity |
 | `exception.ServiceAuthenticationException` | Internal machine-auth dependency failure |
 
-### User Service — `pl.kaitoudev.tabkeeper.service.user`
+### User Service - `pl.kaitoudev.tabkeeper.service.user`
 
 | Class | Responsibility |
 |---|---|
@@ -260,7 +260,7 @@ Paths below are relative to each module's Java package root.
 | `domain.entity.User`, `UserCredential` | Account status and BCrypt password persistence |
 | `domain.entity.RefreshSession`, `RefreshToken` | Independent login families and consumed credential digests |
 | `domain.repository.UserRepository` | Account/credential lookup including case-insensitive email |
-| `domain.repository.UserCredentialRepository` | Existing credential repository; login uses UserRepository's credential fetch |
+| `domain.repository.UserCredentialRepository` | Existing credential repository. Login uses UserRepository's credential fetch |
 | `domain.repository.RefreshSessionRepository` | Session persistence and pessimistic locking |
 | `domain.repository.RefreshTokenRepository` | Digest lookup, family resolution, replay history |
 | `domain.model.AuthTokens`, `ServiceAccessToken` | Redacted issuance results |
@@ -272,7 +272,7 @@ Paths below are relative to each module's Java package root.
 new token flow. `UserServiceGrpc` and `AuthServiceGrpc` are generated contract classes,
 not the application service classes with similar names.
 
-### Gateway — `pl.kaitoudev.tabkeeper.gateway`
+### Gateway - `pl.kaitoudev.tabkeeper.gateway`
 
 | Class | Responsibility |
 |---|---|
@@ -281,7 +281,7 @@ not the application service classes with similar names.
 | `controller.AuthController` | Thin REST login/refresh/logout mapping and cache headers |
 | `client.AuthGrpcClient` | Auth RPC calls over the existing User Service channel |
 | `client.security.GrpcTokenRelay` | Captures verified HTTP JWT for outgoing protected RPCs |
-| `client.UserGrpcClient`, `GroupGrpcClient`, `ExpenseGrpcClient` | Data mapping and protected per-call token forwarding; registration remains anonymous |
+| `client.UserGrpcClient`, `GroupGrpcClient`, `ExpenseGrpcClient` | Data mapping and protected per-call token forwarding. Registration remains anonymous |
 | `config.grpc.UserGrpcClientConfig`, `GroupGrpcClientConfig`, `ExpenseGrpcClientConfig` | Existing discovery-backed channel/stub holders |
 | `controller.UserController` | Registration/profile/lookup HTTP mapping |
 | `domain.auth.AuthTokenDetails` | Redacted internal token response |
@@ -290,16 +290,16 @@ not the application service classes with similar names.
 | `dto.user.FindUserResponse` | Minimal invitee response |
 | `config.grpc.GrpcExceptionHandler` | Upstream gRPC-to-HTTP status mapping |
 
-### Group Service — `pl.kaitoudev.tabkeeper.service.group`
+### Group Service - `pl.kaitoudev.tabkeeper.service.group`
 
 - `grpc.config.GrpcAccessPolicyConfig`: active verifier/interceptor and machine grants.
 - `grpc.GroupGrpcService`: extracts verified identity and enforces actor/invitee checks.
 - `domain.service.GroupAuthorizationService`: explicit user-ID membership/ownership checks.
 - `domain.service.GroupService`: authoritative membership/ownership queries and group operations.
-- `domain.service.GroupInvitationService`: invitation persistence/acceptance; called only after RPC authorization.
+- `domain.service.GroupInvitationService`: invitation persistence/acceptance, called only after RPC authorization.
 - `grpc.advice.GlobalGrpcExceptionHandler`: permission/identity error mapping.
 
-### Expense Service — `pl.kaitoudev.tabkeeper.service.expense`
+### Expense Service - `pl.kaitoudev.tabkeeper.service.expense`
 
 - `grpc.config.GrpcAuthenticationConfig`: active incoming verifier, no machine financial grants,
   and outgoing machine-token client import.
@@ -309,11 +309,11 @@ not the application service classes with similar names.
 - `domain.service.ExpenseService`: existing financial validation/calculations/persistence, without JWT parsing.
 - `grpc.advice.GlobalGrpcExceptionHandler`: permission/identity/internal dependency error mapping.
 
-### Notification Service — `pl.kaitoudev.tabkeeper.service.notification`
+### Notification Service - `pl.kaitoudev.tabkeeper.service.notification`
 
 - `config.ServiceAuthenticationConfig`: imports the shared machine-token client.
 - `client.UserGrpcClient`, `GroupGrpcClient`: authenticated background lookups using the
-  notification identity; existing directory interfaces and mail processing remain unchanged.
+  notification identity. Existing directory interfaces and mail processing remain unchanged.
 
 Existing `GrpcStubHolder`, `ChannelAndStub`, `UnavailableManagedChannelFactory`, and
 `GrpcMappingUtils` in `shared:grpc-utils` retain channel availability and protobuf mapping
@@ -323,17 +323,17 @@ responsibilities. They store no per-user authentication state.
 
 | Variable | Consumers | Default / purpose |
 |---|---|---|
-| `AUTH_JWT_SECRET` | Gateway, User, Group, Expense | Required; random literal UTF-8 text, at least 32 bytes, not Base64-decoded |
+| `AUTH_JWT_SECRET` | Gateway, User, Group, Expense | Required. Random literal UTF-8 text, at least 32 bytes, not Base64-decoded |
 | `AUTH_ISSUER` | Same verifiers and issuer | `tabkeeper-user-service` |
 | `AUTH_AUDIENCE` | Same verifiers and issuer | `tabkeeper` |
 | `AUTH_ACCESS_TOKEN_LIFETIME` | User | `15m` |
 | `AUTH_REFRESH_TOKEN_LIFETIME` | User | `7d`, absolute |
 | `AUTH_SERVICE_TOKEN_LIFETIME` | User | `5m` |
-| `EXPENSE_SERVICE_AUTH_SECRET` | Expense | Required by Compose; independent random machine secret |
-| `EXPENSE_SERVICE_AUTH_SECRET_HASH` | User | Required by Compose; SHA-256 hex of the above exact text |
-| `NOTIFICATION_SERVICE_AUTH_SECRET` | Notification | Required by Compose; a different random secret |
-| `NOTIFICATION_SERVICE_AUTH_SECRET_HASH` | User | Required by Compose; SHA-256 hex of the above exact text |
-| `AUTH_SERVICE_RENEWAL_MARGIN` | Expense, Notification | `30s`; configure smaller than service-token lifetime |
+| `EXPENSE_SERVICE_AUTH_SECRET` | Expense | Required by Compose. Independent random machine secret |
+| `EXPENSE_SERVICE_AUTH_SECRET_HASH` | User | Required by Compose. SHA-256 hex of the above exact text |
+| `NOTIFICATION_SERVICE_AUTH_SECRET` | Notification | Required by Compose. A different random secret |
+| `NOTIFICATION_SERVICE_AUTH_SECRET_HASH` | User | Required by Compose. SHA-256 hex of the above exact text |
+| `AUTH_SERVICE_RENEWAL_MARGIN` | Expense, Notification | `30s`. Configure smaller than service-token lifetime |
 
 Generate machine credentials locally without printing plaintext:
 
@@ -345,15 +345,15 @@ export NOTIFICATION_SERVICE_AUTH_SECRET_HASH="$(printf '%s' "$NOTIFICATION_SERVI
 ```
 
 Persist values securely in the ignored root `.env` or external secret configuration.
-Keep the existing `AUTH_JWT_SECRET`; generate it once with `openssl rand -hex 32` if not
+Keep the existing `AUTH_JWT_SECRET`. Generate it once with `openssl rand -hex 32` if not
 already configured. Hash the exact secret text with no trailing newline. Never commit
 secrets or include them in logs, examples, request collections, or images.
 
 Compose passes each variable only to its consumers. Direct IDE launches need the same
-process-local environment; Spring does not automatically read the root `.env`.
+process-local environment, and Spring does not automatically read the root `.env`.
 Configuration changes currently require restarts. Blank issuer-side machine digests
 disable those logins. Blank client secrets permit isolated context startup but fail
-closed when internal credentials are requested; Compose requires nonempty deployment values.
+closed when internal credentials are requested. Compose requires nonempty deployment values.
 
 Build before creating images, because Dockerfiles copy prebuilt application JARs:
 
@@ -371,16 +371,16 @@ discovery/broker listeners where applicable. No new test cases were added for th
 
 The full containerized auth/permission flow still needs a recorded manual demonstration:
 
-1. Register/login Alice, Bob, and an unrelated user; missing/invalid JWT requests return 401.
-2. Alice creates a group using her own owner ID; spoofing another owner returns 403.
-3. Bob cannot read the group yet; only Alice can create an invitation.
-4. Only Bob can view/accept his invitation; afterward Bob can read group data.
-5. Alice/Bob can create their own paid expenses; the unrelated user and payer spoofing fail.
+1. Register/login Alice, Bob, and an unrelated user. Missing/invalid JWT requests return 401.
+2. Alice creates a group using her own owner ID. Spoofing another owner returns 403.
+3. Bob cannot read the group yet, and only Alice can create an invitation.
+4. Only Bob can view/accept his invitation. Afterward Bob can read group data.
+5. Alice/Bob can create their own paid expenses. The unrelated user and payer spoofing fail.
 6. Only a repayment party can report it, with reporter ID matching the token.
 7. Exercise group snapshots and notification contact lookups with configured machine credentials.
-8. A machine token for an ungranted RPC returns PERMISSION_DENIED; direct protected gRPC
+8. A machine token for an ungranted RPC returns PERMISSION_DENIED. Direct protected gRPC
    calls without credentials return UNAUTHENTICATED.
-9. Refresh replaces the token; replay revokes that refresh family; logout blocks further refresh.
+9. Refresh replaces the token; replay revokes that refresh family, and logout blocks further refresh.
 
 Do not treat passing domain tests as proof of the complete permission matrix or email delivery.
 Further work includes TLS between services, rate limiting, expired-session cleanup, stronger production

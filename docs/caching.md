@@ -15,9 +15,9 @@ Caching is optional in the assignment (part of "Data Persistence and Caching").
 | `user-contacts` | `UserGrpcClient.getUser` | user ID | ID, display name, email |
 | `group-contacts` | `GroupGrpcClient.getGroup` | group ID | ID, group name |
 
-Deliberately **not** cached:
+Deliberately not cached:
 
-- Expense Service's group lookup: it decides who is a member, so stale data could wrongly allow
+- Expense Service's group lookup, because it decides who is a member and stale data could wrongly allow
   or refuse an operation.
 - Balances, expenses and repayments: financial results must be current.
 
@@ -98,10 +98,10 @@ Tests do not read Config Server, so these limits do not apply to them.
 ## 7. Freshness
 
 Entries are removed only by expiry or the size limit; changes in User or Group Service do not
-evict them. An email may therefore use a name or address up to 60 seconds old.
+evict them. An email may use a name or address up to 60 seconds old.
 
-Expiry is counted from when the entry was **written**. The assignment's example expires after
-last **access**, which would keep a frequently read entry indefinitely.
+Expiry is counted from when the entry was written. The assignment's example expires after
+last access, which would keep a frequently read entry indefinitely.
 
 ## 8. Verification
 

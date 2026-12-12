@@ -1,7 +1,7 @@
 # Centralized configuration
 
 Spring Cloud Config Server serves YAML files from this repository. Clients fetch them
-**once, at startup**.
+once, at startup.
 
 ```text
 infra/config-server/config/*.yaml
@@ -57,7 +57,7 @@ spring:
     import: configserver:${CONFIG_SERVER_URL:http://config-server:8888}
 ```
 
-The import is not `optional:`, so a client **fails to start** if Config Server is unreachable.
+The import is not `optional:`, so a client fails to start if Config Server is unreachable.
 
 ## Precedence
 
@@ -73,8 +73,8 @@ A central value overridden by an environment variable has no effect.
 
 ## Placeholders and secrets
 
-`${...}` placeholders are served unchanged and resolved by the **client**, using its own
-environment. Config Server therefore needs no secrets.
+`${...}` placeholders are served unchanged and resolved by the client, using its own
+environment. Config Server needs no secrets.
 
 Never put secret values in the central files. They stay in the ignored `.env` and reach each
 service through Compose.
@@ -84,13 +84,13 @@ service through Compose.
 - `confignet` is `internal: true` and contains only Config Server and the five clients.
 - Config Server is attached to no other network.
 - Clients also keep their other networks for normal traffic.
-- There is **no authentication or TLS**; network isolation is the only protection.
+- There is no authentication or TLS. Network isolation is the only protection.
   A production deployment would need both.
 
 ## Startup order
 
 Clients use `depends_on: config-server: condition: service_healthy`. This applies to
-`docker compose up`; before restarting a client alone, make sure Config Server is running.
+`docker compose up`. Before restarting a client alone, make sure Config Server is running.
 
 ## Changing configuration
 
@@ -101,7 +101,7 @@ Clients use `depends_on: config-server: condition: service_healthy`. This applie
 | Code or local `application.yaml` | `gradle bootJar`, then `docker compose up -d --build <service>` |
 
 Config Server picks up edited files without a restart. Running clients keep their old values
-until restarted; there is no live refresh. After editing the shared `application.yaml`,
+until restarted. There is no live refresh. After editing the shared `application.yaml`,
 restart every client that should receive the change.
 
 To add a setting, put it in the service's file, or in `application.yaml` if all clients share it.
@@ -110,12 +110,12 @@ To add a setting, put it in the service's file, or in `application.yaml` if all 
 
 Tests do not use Config Server:
 
-- the `test` profile skips the import;
-- `application-test.yaml` sets `spring.cloud.config.enabled: false`, without which startup
-  fails for lack of an import;
+- The `test` profile skips the import.
+- `application-test.yaml` sets `spring.cloud.config.enabled: false`. Without it, startup
+  fails for lack of an import.
 - `application-test.yaml` defines the settings tests need.
 
-Central changes do **not** reach tests, so update the test YAML when relevant.
+Central changes do not reach tests, so update the test YAML when relevant.
 
 ## Running outside Compose
 

@@ -3,7 +3,7 @@
 ## 1. Purpose
 
 The gateway, Expense and Notification call other services over gRPC. Instead of fixed addresses,
-they ask a **service registry**, Netflix Eureka, where a service currently is.
+they ask a service registry, Netflix Eureka, where a service currently is.
 
 | Term | Meaning |
 |---|---|
@@ -36,11 +36,11 @@ Eureka only answers "where is it?". Calls go directly from caller to receiver, n
 
 Module `infra/discovery`:
 
-- dependency `spring-cloud-starter-netflix-eureka-server`;
-- `TabkeeperDiscoveryApplication` annotated with `@EnableEurekaServer`;
+- dependency `spring-cloud-starter-netflix-eureka-server`.
+- `TabkeeperDiscoveryApplication` annotated with `@EnableEurekaServer`.
 - its own `application.yaml`: port 8761, `register-with-eureka: false`, `fetch-registry: false`,
-  because it is a single server with no peers;
-- it does not use Config Server;
+  because it is a single server with no peers.
+- it does not use Config Server.
 - Compose publishes port 8761 and checks `/actuator/health`.
 
 The dashboard is at `http://localhost:8761`.
@@ -88,8 +88,8 @@ eureka:
 | Setting | Effect |
 |---|---|
 | `prefer-ip-address: false` | Register a host name instead of an IP address |
-| `hostname` | The name to register; Compose supplies it as `EUREKA_HOSTNAME` |
-| `non-secure-port` | The instance's port in Eureka; set to the gRPC port, since these services serve no HTTP |
+| `hostname` | The name to register. Compose supplies it as `EUREKA_HOSTNAME` |
+| `non-secure-port` | The instance's port in Eureka, set to the gRPC port, since these services serve no HTTP |
 | `metadata-map.gRPC_port` | The value callers actually read to build a connection |
 
 The registry entry also has an `ipAddr` field. Callers do not use it.
@@ -99,7 +99,7 @@ The gateway additionally sets `fetch-registry: true` and `registry-fetch-interva
 ## 5. Networking
 
 User, Group and Expense are on two Docker networks: `default` for application traffic and
-`confignet` for Config Server. Each therefore has two IP addresses.
+`confignet` for Config Server. Each has two IP addresses.
 
 ```yaml
 user-service:
@@ -124,7 +124,7 @@ fault, found through the Prometheus metrics:
 
 1. With two networks, Eureka registered an address from either one, not consistently.
 2. After a restart, Docker could give a service's old IP to a different service.
-3. Callers using the old entry reached the wrong service, which answered `UNIMPLEMENTED`; the
+3. Callers using the old entry reached the wrong service, which answered `UNIMPLEMENTED`. The
    gateway returned 502. In the observed case this lasted about a minute.
 
 Registering names alone was not sufficient: a caller kept the IP it had already resolved, and
@@ -136,7 +136,7 @@ again. In testing it stayed misrouted for the whole two-minute observation.
 | Register a network alias | The registered address stays correct across restarts |
 | Distinct port per service | A stale IP refuses the connection, which makes gRPC resolve the name again |
 
-**A new gRPC service needs both:** its own alias and a port no other gRPC service uses.
+A new gRPC service needs both its own alias and a port no other gRPC service uses.
 
 ## 6. How a caller uses discovery
 
@@ -172,7 +172,7 @@ ask DiscoveryClient for instances of the target
 
 Details:
 
-- It always takes the **first** instance returned. There is no load balancing.
+- It always takes the first instance returned. There is no load balancing.
 - Only instances with status `UP` are returned (the Eureka client default).
 - Channels are plaintext and carry the tracing interceptor (see [tracing.md](tracing.md)).
 - The holder swaps channel and stub atomically, then shuts the old channel down, allowing up to
@@ -194,7 +194,7 @@ renewing, it looks up User Service, opens a short-lived channel from the same ho
 |---|---|---|
 | Heartbeat | 30 s | Eureka default, shown in the registry |
 | Lease expiry without heartbeat | 90 s | Eureka default, shown in the registry |
-| Client registry fetch | 30 s | Default; set explicitly for the gateway |
+| Client registry fetch | 30 s | Default, set explicitly for the gateway |
 | Channel synchronization | 5 s | Application setting |
 
 Because of these caches, a change is not visible to callers immediately. After startup,
@@ -247,7 +247,7 @@ docker compose exec gateway getent hosts user-service-app
 docker compose logs gateway | grep ManagedChannel
 ```
 
-Notification's lookups were not part of the restart test; they use the same mechanism.
+Notification's lookups were not part of the restart test. They use the same mechanism.
 
 ## 12. Limitations and possible improvements
 

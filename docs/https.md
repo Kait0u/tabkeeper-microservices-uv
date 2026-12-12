@@ -6,23 +6,23 @@ The gateway is the only part of the system reachable by outside clients. Without
 anything sent to it, including passwords at login and the access and refresh tokens that follow,
 travels as readable text and can be read or altered by anyone on the network path.
 
-The gateway now serves **HTTPS only**, on port **8443**, using a certificate issued by a local
+The gateway serves HTTPS only, on port 8443, using a certificate issued by a local
 certificate authority created for this project.
 
-In scope: the REST API of the gateway. **Not** in scope: traffic between the services (gRPC,
-RabbitMQ, databases, Eureka, Config Server) and the monitoring tools; those remain plain HTTP or
+In scope: the REST API of the gateway. Out of scope: traffic between the services (gRPC,
+RabbitMQ, databases, Eureka, Config Server) and the monitoring tools. These remain plain HTTP or
 TCP inside the Compose network (see section 10).
 
 ## 2. Concepts
 
 | Term | Meaning |
 |---|---|
-| TLS | The protocol that encrypts a connection and lets the client check who it is talking to; HTTPS is HTTP over TLS |
+| TLS | The protocol that encrypts a connection and lets the client check who it is talking to. HTTPS is HTTP over TLS |
 | Certificate | A public document stating a server's name and public key, signed by an authority |
-| Private key | The secret that proves the server owns its certificate; it must never be shared or committed |
+| Private key | The secret that proves the server owns its certificate. It must never be shared or committed |
 | Certificate authority (CA) | An entity whose signature clients trust |
 | Trust | A client accepts a certificate only if a CA it trusts signed it |
-| SAN (subject alternative name) | The list of names a certificate is valid for; clients check this, not the older common name |
+| SAN (subject alternative name) | The list of names a certificate is valid for. Clients check this, not the older common name |
 | PEM | The text file format for certificates and keys |
 | Bundle | Spring Boot's name for a certificate and key used by a server |
 
@@ -46,11 +46,11 @@ client ──HTTPS :8443──▶ gateway container
 
 | Choice | Reason |
 |---|---|
-| Own CA, not a single self-signed certificate | Clients trust the CA once; the gateway certificate can be reissued without touching clients |
+| Own CA, not a single self-signed certificate | Clients trust the CA once. The gateway certificate can be reissued without touching clients |
 | HTTPS only, no plain HTTP port | Nothing can accidentally use an unencrypted connection |
 | Port 8443 | The conventional alternative to 443, which needs elevated privileges |
-| Only `gateway.crt` and `gateway.key` in the container | The CA key can sign certificates for any name; the gateway has no use for it |
-| Unencrypted PEM key, outside Git | Simple, and adequate for a local project; the file is readable only by its owner |
+| Only `gateway.crt` and `gateway.key` in the container | The CA key can sign certificates for any name. The gateway has no use for it |
+| Unencrypted PEM key, outside Git | Simple and adequate for a local project. The file is readable only by its owner |
 | Configuration in Config Server | The central file holds only file paths, never key material |
 
 ## 4. Certificates
@@ -66,7 +66,7 @@ client ──HTTPS :8443──▶ gateway container
 | Permissions | both `.key` files are readable only by their owner |
 
 The folder is listed in `.gitignore`. The script prints what it created. Running it again
-**replaces all four files, including the CA**, so clients must then trust the new `ca.crt`. If it
+replaces all four files, including the CA, and clients must then trust the new `ca.crt`. If it
 is run to renew the gateway certificate, keep the same path and clients keep working.
 
 ## 5. Configuration
@@ -111,12 +111,12 @@ spring:
 | `server.ssl.bundle` | Serve HTTPS with the bundle named `gateway` |
 | `spring.ssl.bundle.pem.gateway…` | Defines that bundle from the two PEM files |
 
-The name `gateway` must match in both places. The embedded Tomcat server handles TLS; no Java code
+The name `gateway` must match in both places. The embedded Tomcat server handles TLS. No Java code
 is involved.
 
 ### Related changes
 
-- The gateway's Dockerfile now states `EXPOSE 8443`.
+- The gateway's Dockerfile states `EXPOSE 8443`.
 - All URLs in the Bruno collection and the READMEs changed from `http://localhost:8080` to
   `https://localhost:8443`.
 - Eureka lists the gateway on port 8443 (flagged there as a non-secure port, which is only a
@@ -135,8 +135,8 @@ docker compose up -d gateway
 | Client | Steps |
 |---|---|
 | curl | `curl --cacert docker/tls/certs/ca.crt https://localhost:8443/…` |
-| Bruno | Preferences → Certificates: enable SSL/TLS verification and set the custom CA certificate to the absolute path of `docker/tls/certs/ca.crt`. This is a per-user setting, not stored in the collection |
-| Browser | Import `ca.crt` as a trusted authority; otherwise the browser shows a warning for the Swagger UI at `https://localhost:8443/swagger-ui.html` |
+| Bruno | Preferences → Certificates: enable SSL/TLS verification and set the custom CA certificate to the absolute path of `docker/tls/certs/ca.crt`. This is a per-user setting and is not stored in the collection |
+| Browser | Import `ca.crt` as a trusted authority. Otherwise the browser shows a warning for the Swagger UI at `https://localhost:8443/swagger-ui.html` |
 
 ## 7. Operating
 
@@ -147,7 +147,7 @@ docker compose up -d gateway
 | Renew or replace | Run the script, then `docker compose restart gateway` (the gateway reads the files at startup) |
 | Use another host name | Add it to the `subjectAltName` line in the script, regenerate and restart |
 
-Certificates last 365 days; the gateway fails TLS checks after that until they are renewed.
+Certificates last 365 days. After that the gateway fails TLS checks until they are renewed.
 
 ## 8. Verification
 
@@ -155,8 +155,8 @@ Checked on the running Compose deployment:
 
 | Check | Result |
 |---|---|
-| Startup | `Tomcat started on port 8443 (https)`; settings fetched from Config Server |
-| Files in the container | `gateway.crt` and `gateway.key` only; no CA key |
+| Startup | `Tomcat started on port 8443 (https)`. Settings fetched from Config Server |
+| Files in the container | `gateway.crt` and `gateway.key` only, no CA key |
 | Request with the CA | `200` through `localhost` and through `127.0.0.1` |
 | Request without the CA | refused, certificate not trusted |
 | Plain HTTP to 8443 | rejected with `400` |
@@ -180,11 +180,11 @@ changes: the gateway still forwards the user's token to the services in the same
   exchange and forwarded user tokens, RabbitMQ, the databases, Eureka, Config Server, Jaeger,
   Prometheus, Grafana and Dozzle use unencrypted connections.
 - Internal and administrative ports (databases, RabbitMQ, gRPC ports, Eureka, Dozzle) are
-  published on all host interfaces; binding them to `127.0.0.1` is a simple further step.
+  published on all host interfaces. Binding them to `127.0.0.1` is a possible further step.
 - Dozzle, Prometheus, Eureka and Config Server have no authentication.
 - The authority is private: browsers and other clients trust it only after manual setup, and the
   certificate is valid only for `localhost` and `127.0.0.1`.
 - The private keys are unencrypted files, and there is no automated renewal.
-- No redirect from HTTP to HTTPS and no HSTS header; plain HTTP is simply not offered.
+- No redirect from HTTP to HTTPS and no HSTS header. Plain HTTP is not offered.
 - HTTP/2 is not enabled.
-- Mutual TLS between services would be the natural step after encrypting the internal calls.
+- Mutual TLS between services is a possible step after encrypting the internal calls.
