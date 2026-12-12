@@ -13,6 +13,11 @@ Aplikacja spełnia założony zakres, a~dalszy rozwój mógłby iść w~następu
     kluczem asymetrycznym i~ograniczanie liczby prób logowania;
   \item \textbf{pełny cykl zaproszeń i~zarządzanie danymi} - odrzucanie i~wycofywanie zaproszeń
     oraz pełne operacje CRUD na użytkownikach;
+  \item \textbf{spójność API REST} - wydatki i~spłaty są dziś wystawiane niejednolicie: część
+    ścieżek jest zagnieżdżona w~grupie (\texttt{/groups/\{id\}/expenses}), a~tworzenie
+    i~odczyt pojedynczego zasobu odbywają się poza nią (\texttt{/expenses},
+    \texttt{/repayments}). Warto przyjąć jedną zasadę, np.\ konsekwentnie zagnieżdżać wydatki
+    i~spłaty w~grupie, do której należą;
   \item \textbf{brama API} - przejście na gotowe rozwiązanie z~transkodowaniem JSON na gRPC;
   \item \textbf{testy} - szersze pokrycie i~automatyzacja scenariusza pełnego przepływu.
 \end{itemize}

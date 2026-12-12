@@ -1,16 +1,11 @@
 \reportchapter{Brama API}
 \label{ch:brama}
 
-Brama API (ang.\ \emph{API gateway}) jest jedynym elementem systemu dostępnym dla klientów.
-Wystawia interfejs REST w~formacie JSON, a~wewnątrz systemu wywołuje usługi przez gRPC.
-
-\section{Dlaczego własna brama}
-
-Usługi komunikują się przez gRPC, a~klienci zewnętrzni oczekują REST i~JSON, więc brama musi
-tłumaczyć jedno na drugie. Ze względu na konieczność mapowania JSON na gRPC zdecydowaliśmy
-się napisać \textbf{własne, proste rozwiązanie oparte na kontrolerach Spring Boot}: każda
-operacja REST to metoda kontrolera wywołująca odpowiednią metodę klienta gRPC. Gotowe bramy
-z~transkodowaniem opisano jako kierunek rozwoju w~rozdziale~\ref{ch:rozwoj}.
+Brama API (ang.\ \emph{API gateway}) jest jedynym elementem systemu dostępnym dla klientów:
+wystawia interfejs REST w~formacie JSON, a~wewnątrz systemu wywołuje usługi przez gRPC. Ze
+względu na konieczność mapowania JSON na gRPC autor zdecydował się napisać \textbf{własne,
+proste rozwiązanie oparte na kontrolerach Spring Boot}: każda operacja REST to metoda
+kontrolera wywołująca odpowiednią metodę klienta gRPC.
 
 Brama nie ma bazy danych ani logiki biznesowej. Składa się z~kontrolerów REST, obiektów DTO
 (kształt JSON oddzielony od kontraktu protobuf, więc zmiana kontraktu nie zmienia interfejsu
@@ -19,12 +14,13 @@ połączenia, obsługa błędów).
 
 \section{Przebieg żądania}
 
-Brama weryfikuje token JWT lokalnie (podpis, wystawca, odbiorca, termin ważności), po czym
-przekazuje \textbf{ten sam token} w~wywołaniu gRPC (rysunek~\ref{fig:brama-zadanie}).
-Usługa docelowa sprawdza go ponownie i~sama decyduje o~uprawnieniach, np.\ czy użytkownik
-należy do grupy, więc brama nie jest jedyną linią obrony. Każde wywołanie ma termin
-(3 s dla odczytu, 5 s dla zapisu), a~adresy instancji brama pobiera z~Eureki
-i~odświeża co 5 sekund (sekcja~\ref{sec:odpornosc}).
+Brama, dostępna wyłącznie przez HTTPS (sekcja~\ref{sec:https}), weryfikuje token JWT lokalnie.
+Bez tokenu dostępne są tylko rejestracja, logowanie, odświeżanie i~wylogowanie, dokumentacja
+(Swagger UI) oraz uproszczony \texttt{/actuator/health}. Dalej brama przekazuje \textbf{ten sam token}
+w~wywołaniu gRPC (rysunek~\ref{fig:brama-zadanie}). Usługa docelowa sprawdza go ponownie
+i~sama decyduje o~uprawnieniach, np.\ czy użytkownik należy do grupy, więc brama nie jest jedyną
+linią obrony. Każde wywołanie ma termin (3 s dla odczytu, 5 s dla zapisu), a~adresy instancji brama
+pobiera z~Eureki i~odświeża co 5 sekund (sekcja~\ref{sec:odpornosc}).
 
 \begin{figure}[H]
   \centering
@@ -33,9 +29,10 @@ i~odświeża co 5 sekund (sekcja~\ref{sec:odpornosc}).
   \label{fig:brama-zadanie}
 \end{figure}
 
+\newpage
 \section{Interfejs REST}
 
-Wszystkie ścieżki mają prefiks \texttt{/api/v1} (sekcja~\ref{sec:wersjonowanie}).
+Wszystkie ścieżki mają prefiks \texttt{/api/v1}, ze względu na projektowanie API z~myślą o~wersjonowaniu.
 Tabela~\ref{tab:brama-api} zawiera komplet operacji.
 
 \begin{table}[H]
@@ -71,14 +68,6 @@ Tabela~\ref{tab:brama-api} zawiera komplet operacji.
 
 Dokumentację interfejsu generuje biblioteka springdoc (OpenAPI). Interaktywny Swagger UI jest
 dostępny pod adresem \texttt{/swagger-ui.html} i~pozwala wywołać każdą operację z~przeglądarki.
-
-\section{Bezpieczeństwo}
-
-Każde żądanie wymaga ważnego tokenu JWT, z~wyjątkiem rejestracji, logowania, odświeżania
-i~wylogowania, dokumentacji (Swagger UI, \texttt{/v3/api-docs}) oraz uproszczonego
-\texttt{/actuator/health}. Brama nie przechowuje sesji, a~ochrona CSRF jest wyłączona,
-ponieważ token przekazywany jest w~nagłówku, nie w~ciasteczku. Brama działa wyłącznie przez
-HTTPS (sekcja~\ref{sec:https}).
 
 \section{Obsługa błędów}
 
