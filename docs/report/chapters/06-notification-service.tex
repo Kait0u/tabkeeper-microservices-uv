@@ -7,8 +7,8 @@ czekają na pocztę, a~awaria serwera SMTP nie wpływa na zapis wydatku czy zapr
 
 \section{Zdarzenia i~kolejki}
 
-Producenci publikują zdarzenia JSON do wymiany \texttt{tabkeeper.events} (typ \emph{topic}).
-Każdy typ ma własną, trwałą kolejkę o~nazwie równej kluczowi routingu
+Producenci publikują zdarzenia JSON do tematu \texttt{tabkeeper.events}.
+Każdy typ zdarzenia ma własną, trwałą kolejkę o~nazwie równej kluczowi routingu
 (tabela~\ref{tab:notif-zdarzenia}). Kolejki i~uprawnienia definiuje plik ładowany przy
 starcie brokera; konto aplikacji może tylko publikować do tej wymiany i~czytać te pięć kolejek.
 
@@ -34,7 +34,38 @@ starcie brokera; konto aplikacji może tylko publikować do tej wymiany i~czyta�
 
 Metoda oznaczona \texttt{@RabbitListener} odbiera zdarzenie, które niesie tylko
 identyfikatory. Brakujące dane (imię i~adres użytkownika z~User Service, nazwa grupy
-z~Group Service) pobierane są przez gRPC, a~wyniki buforowane krótko w~pamięci
-(sekcja~\ref{sec:cache}). Następnie silnik Thymeleaf wypełnia jeden z~dziewięciu szablonów
-HTML (osobny dla płacącego i~dla pozostałych uczestników), a~wiadomość trafia przez SMTP do
-Mailpit, lokalnego serwera przechwytującego pocztę i~pokazującego ją w~przeglądarce. Adresy e-mail nie krążą więc po kolejce, a~dane są aktualne w~chwili wysyłki.
+z~Group Service) pobierane są od odpowiednich mikrousług przez gRPC, a~wyniki buforowane krótko w~pamięci
+(sekcja~\ref{sec:cache}). Następnie silnik Thymeleaf wypełnia stosowne dla danego zdarzenia szablony,
+a~wiadomość trafia przez SMTP do Mailpit, lokalnego serwera przechwytującego pocztę i~pokazującego ją w~przeglądarce.
+Adresy e-mail nie krążą więc po kolejce, a~dane są aktualne w~chwili wysyłki.
+Zastosowanie Mailpit stanowi uproszczenie dydaktyczne, ale i jednocześnie jest to dobre narzędzie
+do~testowania wysyłania maili. Odkrywszy je, autor zamierza je wykorzystać także w~pracy zawodowej.
+
+\clearpage
+\section{Przykładowe wiadomości}
+
+Rysunek~\ref{fig:maile} przedstawia trzy najważniejsze wiadomości w~kolejności typowego
+scenariusza: zaproszenie do grupy, nowy wydatek (z~podziałem udziałów) i~zapisaną spłatę.
+Są to rzeczywiste e-maile wysłane przez system podczas przejścia scenariusza testowego
+i~odebrane w~Mailpit.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[t]{0.325\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{invitation}\\[2pt]
+    {\small (a) zaproszenie do grupy}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.325\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{expense}\\[2pt]
+    {\small (b) nowy wydatek}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.325\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{repayment}\\[2pt]
+    {\small (c) zapisana spłata}
+  \end{minipage}
+  \caption{Przykładowe wiadomości wysyłane przez Notification Service.}
+  \label{fig:maile}
+\end{figure}

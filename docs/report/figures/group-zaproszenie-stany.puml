@@ -1,0 +1,10 @@
+@startuml
+!include include/style.puml
+skinparam wrapWidth 200
+skinparam maxMessageSize 200
+skinparam stateFontSize 14
+left to right direction
+
+[*] --> PENDING : zaproszenie\n(groupinvite.created)
+PENDING --> ACCEPTED : przyjęcie, dodanie członka\n(groupinvite.accepted)
+@enduml

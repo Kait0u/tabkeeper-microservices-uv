@@ -4,7 +4,7 @@
 User Service zarządza kontami i~jest jedynym wystawcą tokenów dostępu. Pozostałe usługi nie
 przechowują haseł ani sesji, tylko ufają tokenom JWT podpisanym przez tę usługę.
 Rejestracja zapisuje konto i~skrót hasła, a~następnie publikuje zdarzenie
-\texttt{user.created}; zajęty adres kończy się błędem \texttt{ALREADY\_EXISTS}.
+\texttt{user.created}. Zajęty adres skutkuje błędem \texttt{ALREADY\_EXISTS}.
 
 \section{Model danych}
 

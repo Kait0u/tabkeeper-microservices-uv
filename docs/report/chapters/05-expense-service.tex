@@ -9,7 +9,7 @@ identyfikatory.
 
 \section{Model danych}
 
-Schemat bazy (migracja \texttt{V1}) pokazuje rysunek~\ref{fig:model-expense}. Kwoty są
+Schemat bazy pokazuje rysunek~\ref{fig:model-expense}. Kwoty są
 typu \texttt{NUMERIC(17,2)}, a~baza wymusza ich poprawność (dodatnie kwoty, nieujemne
 udziały, trzyliterowy kod waluty, różni spłacający i~odbiorca).
 
@@ -25,14 +25,15 @@ udziały, trzyliterowy kod waluty, różni spłacający i~odbiorca).
     \texttt{next\_sequence}, służący też jako obiekt blokady
     (sekcja~\ref{sec:expense-wspolbieznosc});
   \item \texttt{sequence} - numer wspólny dla wydatków i~spłat grupy, unikalny w~jej obrębie.
-    To on, a~nie znacznik czasu, wyznacza kolejność zdarzeń;
-  \item \texttt{reporting\_user\_id} - kto zgłosił spłatę; musi to być spłacający lub odbiorca.
+    Wyznacza kolejność zdarzeń;
+  \item \texttt{reporting\_user\_id} - kto zgłosił spłatę. Może to być jedynie spłacający lub odbiorca.
 \end{itemize}
 
-Salda \textbf{nie są przechowywane}, tylko obliczane z~historii. Wyklucza to rozjechanie
-się salda i~historii, a~spłaty można przypisywać do wydatków bez dodatkowych tabel. Ceną
+Salda \textbf{nie są przechowywane}, tylko obliczane z~historii. Wyklucza to niezgodność
+salda z~historią, a~spłaty można przypisywać do wydatków bez dodatkowych tabel. Ceną
 jest odczyt całej historii grupy przy każdym obliczeniu, co przy rozmiarach grup
-spotykanych w~aplikacji wystarcza.
+spotykanych w~aplikacji wystarcza. Podejście to zostało uznane za~wystarczające
+na~bieżące potrzeby aplikacji.
 
 \section{Interfejs usługi}
 
@@ -61,66 +62,42 @@ Wydatek może zapisać tylko jego płacący będący członkiem grupy, a~spłat�
   \end{tabularx}
 \end{table}
 
-\section{Zapis wydatku}
-
-Klient podaje podział kwoty jawnie, a~usługa wymaga, by suma udziałów równała się kwocie
-wydatku. Udział płacącego oznacza jego własną część kosztu, udział zerowy jest dopuszczalny.
-Walidacja (waluta, kwoty, skład uczestników) odbywa się po pobraniu opisu grupy, ale
-\emph{przed} otwarciem transakcji i~blokadą, więc wywołanie sieciowe nie wydłuża jej
-trzymania. Dalej wiersz grupy jest blokowany, nadawany jest numer sekwencji i~zapisywany
-wydatek z~udziałami, a~po zatwierdzeniu publikowane jest zdarzenie.
-
-\section{Przyjęte zasady rozliczania}
-\label{sec:zasady}
-
-\begin{itemize}
-  \item \textbf{Kompensacja.} Nowy wydatek najpierw pomniejsza istniejący dług w~przeciwnym
-    kierunku, a~dopiero nadwyżka tworzy nowy. Dwie osoby nigdy nie są więc jednocześnie
-    swoimi dłużnikami.
-  \item \textbf{FIFO.} Spłata zalicza się na poczet długów od najstarszego do najnowszego.
-  \item \textbf{Grupa jako granica rozliczeń.} Każda grupa ma jedną walutę, ustaloną przy
-    jej utworzeniu, i~jest rozliczana niezależnie od pozostałych.
-  \item \textbf{Dokładne kwoty.} Kwoty są liczbami dziesiętnymi o~stałej precyzji,
-    a~nie zmiennoprzecinkowymi.
-\end{itemize}
-
-\section{Algorytm wyznaczania sald}
+\section{Algorytm rozliczeń}
 \label{sec:expense-salda}
 
-Podstawą jest model \emph{długu skierowanego}. Dla każdej uporządkowanej pary (dłużnik,
-wierzyciel) usługa utrzymuje kolejkę \textbf{fragmentów długu}; fragment pamięta wydatek
-źródłowy, jego numer sekwencji i~pozostałą kwotę, a~saldo pary to suma pozostałych kwot.
-Wydatki i~spłaty łączy się w~jedną listę uporządkowaną według numeru sekwencji i~stosuje
-po kolei w~pustym stanie (rysunek~\ref{fig:expense-salda}). Stan nie jest przechowywany
-między żądaniami, więc wynik zależy wyłącznie od zapisanej historii.
+Rozliczenia opierają się na modelu \emph{długu skierowanego}. Dla każdej uporządkowanej pary
+(dłużnik, wierzyciel) usługa utrzymuje kolejkę \textbf{fragmentów długu}; fragment pamięta
+wydatek źródłowy, jego numer sekwencji i~pozostałą kwotę, a~saldo pary to suma pozostałych
+kwot. Każda grupa jest rozliczana niezależnie, w~jednej walucie ustalonej przy jej
+utworzeniu, a~kwoty są liczbami dziesiętnymi o~stałej precyzji. Wydatki i~spłaty łączy się
+w~jedną listę uporządkowaną według numeru sekwencji i~stosuje po kolei w~pustym stanie
+(rysunek~\ref{fig:expense-salda}); stan nie jest zapisywany między żądaniami, więc wynik
+zależy wyłącznie od historii.
 
-\begin{figure}[!htbp]
+\textbf{Wydatek} tworzy zobowiązanie wobec płacącego na kwotę udziału każdego uczestnika
+(poza płacącym i~udziałami zerowymi), ale najpierw następuje \emph{kompensata}: jeśli
+płacący jest już winien temu uczestnikowi, udział pomniejsza ten dług, a~dopiero reszta
+tworzy nowy fragment. W~żadnej parze osób nie istnieją więc jednocześnie długi w~obu
+kierunkach; algorytm nie upraszcza natomiast cykli między trzema i~więcej osobami.
+\textbf{Spłata} pomniejsza dług tylko w~swoim kierunku (spłacający $\to$ odbiorca),
+zawsze od najstarszych fragmentów (FIFO), i~nigdy nie tworzy długu odwrotnego: kwota
+większa niż dług jest błędem. Jej wynikiem jest lista par (wydatek źródłowy, zaliczona
+kwota), więc przypisania spłat do wydatków nie są zapisywane, tylko odtwarzane.
+
+\begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{expense-salda}
   \caption{Algorytm odtwarzania historii i~wyznaczania sald.}
   \label{fig:expense-salda}
 \end{figure}
 
-\subsection{Wydatek: kompensata przed nowym długiem}
-
-Dla każdego uczestnika wydatku (poza płacącym i~udziałami zerowymi) powstaje zobowiązanie
-wobec płacącego na kwotę udziału. Zanim jednak powstanie nowy dług, algorytm sprawdza dług
-w~przeciwnym kierunku: jeśli płacący jest już winien temu uczestnikowi, udział najpierw
-pomniejsza ten dług, a~dopiero reszta tworzy nowy fragment. W~żadnej parze osób nie
-istnieją więc jednocześnie długi w~obu kierunkach. Algorytm nie upraszcza natomiast cykli
-między trzema i~więcej osobami.
-
-\subsection{Spłata: kolejka FIFO}
-
-Spłata pomniejsza dług tylko w~swoim kierunku (spłacający $\to$ odbiorca), zawsze od
-najstarszych fragmentów (FIFO), i~nigdy nie tworzy długu odwrotnego: kwota większa niż dług
-jest błędem. Wynikiem jest lista par (wydatek źródłowy, zaliczona kwota). Przypisania
-spłat do wydatków nie są więc zapisywane, tylko odtwarzane.
-
-\subsection{Przykład}
-
-Tabela~\ref{tab:expense-przyklad} prowadzi przez krótką historię Alice, Boba i~Celine
-(kwoty w~USD).
+\Needspace{18\baselineskip}
+Tabela~\ref{tab:expense-przyklad} pokazuje te zasady na przykładzie Alice, Boba i~Celine
+(kwoty w~USD). Pierwszy wydatek, opłacony przez Alice i~podzielony po równo, tworzy dwa
+nowe długi wobec niej. W~drugim płaci Bob: udział Alice zmniejsza jego dług wobec niej
+z~30 do 10 zamiast tworzyć dług odwrotny (kompensata). Pierwsza spłata, 10 od Boba, zalicza
+się na wydatek nr 1 i~wyczerpuje jego dług, a~druga, 5 od Boba, jest odrzucona, bo przekracza
+dług.
 
 \begin{table}[H]
   \centering
@@ -139,29 +116,26 @@ Tabela~\ref{tab:expense-przyklad} prowadzi przez krótką historię Alice, Boba 
   \end{tabularx}
 \end{table}
 
-\section{Zapis spłaty}
+\section{Zapis wydatków i~spłat}
+\label{sec:expense-wspolbieznosc}
 \label{sec:expense-splata}
 
-Zapis spłaty (rysunek~\ref{fig:expense-splata}) używa tego samego algorytmu: usługa odtwarza
-historię, dodaje do niej nową spłatę i~sprawdza, czy cała kwota zmieściła się w~istniejącym
-długu. Jeśli nie, transakcja jest wycofywana. Spłatę może zgłosić zarówno spłacający, jak
-i~odbiorca, np.\ potwierdzając przelew wykonany poza aplikacją.
+Przy zapisie wydatku klient podaje podział kwoty jawnie, a~usługa wymaga, by suma udziałów
+równała się kwocie wydatku; udział płacącego oznacza jego własną część kosztu, udział zerowy
+jest dopuszczalny. Po sprawdzeniu poprawności (waluta, kwoty, skład uczestników według
+Group Service) wydatek dostaje kolejny numer sekwencji grupy i~jest zapisywany, a~po
+zatwierdzeniu publikowane jest zdarzenie. Zapisy jednej grupy wykonywane są jeden po drugim,
+bo bez tego dwa równoległe żądania mogłyby nadać ten sam numer albo zaliczyć spłaty na
+ten sam dług; zapisy różnych grup nie wpływają na siebie.
 
-\begin{figure}[!htbp]
+Zapis spłaty (rysunek~\ref{fig:expense-splata}) używa tego samego algorytmu: usługa odtwarza
+historię, dodaje nową spłatę i~sprawdza, czy cała kwota zmieściła się w~istniejącym długu,
+a~jeśli nie, wycofuje zapis. Sprawdzenie i~zapis są niepodzielne. Spłatę może zgłosić
+zarówno spłacający, jak i~odbiorca, np.\ potwierdzając przelew wykonany poza aplikacją.
+
+\begin{figure}[H]
   \centering
-  \includegraphics[width=\linewidth,height=0.6\textheight,keepaspectratio]{expense-splata}
+  \includegraphics[width=0.9\linewidth]{expense-splata}
   \caption{Algorytm zapisu spłaty.}
   \label{fig:expense-splata}
 \end{figure}
-
-\section{Współbieżność i~spójność}
-\label{sec:expense-wspolbieznosc}
-
-Dwa równoległe żądania dla tej samej grupy mogłyby nadać ten sam numer sekwencji albo
-jednocześnie zaliczyć spłaty na ten sam dług. Dlatego każdy zapis (wydatku lub spłaty)
-blokuje pesymistycznie wiersz grupy w~\texttt{expense\_groups} (\texttt{SELECT ... FOR
-UPDATE}). Zapisy jednej grupy są wykonywane szeregowo, a~różnych grup nie wpływają na
-siebie. W~obrębie blokady odczytywany jest też stan potrzebny do walidacji spłaty, więc
-sprawdzenie i~zapis tworzą jedną niepodzielną operację. Odczyty (salda, historie spłat)
-działają w~transakcjach tylko do odczytu z~izolacją \texttt{REPEATABLE\_READ}, więc dane
-jednego obliczenia pochodzą z~tego samego, spójnego stanu bazy.

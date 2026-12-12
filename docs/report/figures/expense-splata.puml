@@ -1,28 +1,26 @@
 @startuml
 !include include/style.puml
-skinparam wrapWidth 400
-skinparam maxMessageSize 400
-skinparam ActivityFontSize 12
+skinparam wrapWidth 190
+skinparam maxMessageSize 190
+skinparam ActivityFontSize 14
 
 start
-:Odebranie spłaty (grupa, spłacający, odbiorca, kwota);
+:Odebranie spłaty;
 :Pobranie grupy z Group Service (gRPC);
 if (Waluta, kwota i uczestnicy poprawni,\nzgłaszający jest jedną ze stron?) then (nie)
   :Odrzucenie żądania;
   stop
-endif
-partition "Jedna transakcja bazy danych" {
-  :Zablokowanie wiersza grupy (FOR UPDATE);
-  :Wczytanie historii i nadanie numeru sekwencji;
-  :Zaliczenie kwoty na najstarsze długi\nSPŁACAJĄCY -> ODBIORCA (FIFO);
+else (tak)
+  :Odtworzenie historii grupy\ni nadanie numeru sekwencji;
+  :Zaliczenie kwoty (FIFO) na długi\nSPŁACAJĄCY -> ODBIORCA;
   if (Cała kwota zaliczona?) then (nie)
-    :Wycofanie transakcji;
-    :Odrzucenie: spłata przekracza dług;
+    :Wycofanie transakcji,\nodrzucenie: spłata przekracza dług;
+    stop
+  else (tak)
+    :Zapis spłaty i zatwierdzenie transakcji;
+    :Publikacja zdarzenia repayment.created;
+    :Zwrócenie spłaty z podziałem na wydatki;
     stop
   endif
-  :Zapis spłaty;
-}
-:Publikacja zdarzenia repayment.created;
-:Zwrócenie spłaty z podziałem na wydatki;
-stop
+endif
 @enduml

@@ -2,7 +2,7 @@
 \label{ch:group}
 
 Group Service przechowuje grupy, ich członków i~zaproszenia oraz jest źródłem prawdy
-o~składzie grupy: Expense Service pyta go przy każdym zapisie, kto należy do grupy.
+o~składzie grupy. Expense Service pyta Group Service przy każdym zapisie, kto należy do grupy.
 Usługa publikuje zdarzenia \texttt{groupinvite.created} i~\texttt{groupinvite.accepted}.
 
 \section{Model danych}
@@ -16,10 +16,11 @@ Usługa publikuje zdarzenia \texttt{groupinvite.created} i~\texttt{groupinvite.a
 
 Identyfikatory użytkowników na rysunku~\ref{fig:model-group} nie są kluczami obcymi, bo
 użytkownicy należą do bazy innej usługi. Para (nazwa, twórca) jest unikalna, więc nikt nie
-założy dwóch grup o~tej samej nazwie. Częściowy indeks unikalny
+założy dwóch grup o~tej samej nazwie. Istnieje oczywiście możliwość, aby dwóch użytkowników
+założyło jednakowo nazwane grupy, np. \textit{Sylwester 2026}. Częściowy indeks unikalny
 \texttt{(group\_id, invited\_user) WHERE status = 'PENDING'} gwarantuje, że użytkownik nie
 ma dwóch oczekujących zaproszeń do jednej grupy. Waluta grupy jest ustalana przy
-tworzeniu i~niezmienna (kod trzyliterowy).
+tworzeniu i~niezmienna (kod trzyliterowy, np. PLN lub USD).
 
 \section{Interfejs usługi}
 
@@ -51,4 +52,11 @@ z~User Service (zwraca tylko identyfikator i~nazwę wyświetlaną). Group Servic
 zaproszenie osoby, która już jest członkiem, oraz duplikat oczekującego zaproszenia.
 Zaproszenie powstaje w~stanie \texttt{PENDING} i~wywołuje \texttt{groupinvite.created}.
 Przyjęcie zmienia stan na \texttt{ACCEPTED}, zapisuje czas odpowiedzi i~dodaje członkostwo
-w~jednej transakcji, po czym publikowane jest \texttt{groupinvite.accepted}.
+w~jednej transakcji, po czym publikowane jest \texttt{groupinvite.accepted} (rysunek~\ref{fig:group-stany}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{group-zaproszenie-stany}
+  \caption{Cykl życia zaproszenia.}
+  \label{fig:group-stany}
+\end{figure}
