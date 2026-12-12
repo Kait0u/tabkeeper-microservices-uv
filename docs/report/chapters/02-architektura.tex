@@ -109,12 +109,37 @@ Oprócz usług w systemie działają także komponenty, które nie realizują lo
 do rejestru, a~wywołujący, zwłaszcza brama, pytają o~aktualne adresy), \textbf{Config Server} (ustawienia
 pobierane przy starcie, w~wydzielonej sieci wewnętrznej), \textbf{Jaeger} (ślady żądań),
 \textbf{Prometheus} i~\textbf{Grafana} (metryki i~pulpit) oraz \textbf{Dozzle} (podgląd logów
-kontenerów). Ich działanie opisano w~rozdziale~\ref{ch:dobrowolne}.
+kontenerów). Ich działanie opisano w~sekcji~\ref{sec:dobrowolne}.
 
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.83\linewidth]{infrastruktura}
   \caption{Infrastruktura wspierająca.}
   \label{fig:infrastruktura}
+\end{figure}
+
+\newpage
+Eureka (rysunek~\ref{fig:eureka}) jest rzeczywistym źródłem adresów dla wywołań gRPC. Każda
+usługa rejestruje się w~niej razem z~numerem swojego portu gRPC, a~wywołujący nie zna adresu
+z~góry. Zamiast tego każdy klient ma \emph{uchwyt} (\texttt{GrpcStubHolder}): obiekt
+przechowujący bieżący kanał gRPC i~klienta (\emph{stub}), który potrafi je wymienić w~locie.
+Co 5~sekund zadanie okresowe pyta Eurekę o~instancje docelowej usługi i~porównuje ich adres
+z~obecnym. Dopiero gdy adres się zmienił, buduje nowy kanał, publikuje go atomowo i~łagodnie
+zamyka poprzedni, dając trwającym wywołaniom do 10~sekund na zakończenie. Kod biznesowy bierze
+stub z~uchwytu przy każdym wywołaniu, więc nie wie o~żadnej wymianie.
+
+Uchwyt startuje z~kanałem zastępczym, za którym nie ma serwera, więc wywołanie przed
+odkryciem adresu kończy się statusem \texttt{UNAVAILABLE} (brama zwraca 503), a~nie
+wyjątkiem. Brak instancji w~rejestrze nie zrywa istniejącego połączenia, a~zamknięcie aplikacji
+zamyka kanał. W~systemie jest sześć takich uchwytów, po jednym dla każdej pary wywołujący
+i~usługa: brama do User, Group i~Expense Service, Expense do Group oraz Notification do User
+i~Group. Uchwyt wybiera pierwszą zwróconą instancję, więc sam nie rozkłada obciążenia
+(sekcja~\ref{sec:rozwoj}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{eureka-rejestr}
+  \caption{Panel Eureki z~zarejestrowanymi instancjami usług.}
+  \label{fig:eureka}
 \end{figure}
 

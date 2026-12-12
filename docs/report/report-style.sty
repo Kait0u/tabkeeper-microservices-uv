@@ -23,6 +23,24 @@
 \RequirePackage{xltabular}
 \RequirePackage{graphicx}
 \RequirePackage{tikz}
+% Line naming the item of the original task list that a section implements.
+\newcommand{\taskitem}[2]{\noindent{\small\itshape Pozycja #1 z~listy zadań: #2}\par\smallskip}
+
+% Status pictograms built only from filled shapes (no strokes), so all three share
+% exactly the same outer radius (2.75pt) and centre.
+\newcommand{\statePictogram}[1]{%
+  \makebox[5.5pt][l]{\begin{pgfpicture}#1\end{pgfpicture}}}
+\newcommand{\stateRing}{%
+  \pgfpathcircle{\pgfpoint{2.75pt}{2pt}}{2.75pt}%
+  \pgfpathcircle{\pgfpoint{2.75pt}{2pt}}{2.2pt}%
+  \pgfseteorule\pgfusepath{fill}}
+\DeclareRobustCommand{\stateNone}{\statePictogram{\stateRing}}
+\DeclareRobustCommand{\stateDone}{\statePictogram{%
+  \pgfpathcircle{\pgfpoint{2.75pt}{2pt}}{2.75pt}\pgfusepath{fill}}}
+\DeclareRobustCommand{\statePartial}{\statePictogram{%
+  \stateRing
+  \pgfpathmoveto{\pgfpoint{2.75pt}{4.75pt}}\pgfpatharc{90}{270}{2.75pt}\pgfpathclose
+  \pgfusepath{fill}}}
 \usetikzlibrary{arrows.meta,calc,positioning,shapes.geometric}
 \RequirePackage{xcolor}
 \RequirePackage{float}

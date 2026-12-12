@@ -1,13 +1,12 @@
-\reportchapter{Indeks użytych technologii i~bibliotek}
-\label{ch:technologie}
+\chapter*{Indeks użytych technologii i~bibliotek}
+\addcontentsline{toc}{chapter}{Indeks użytych technologii i~bibliotek}
 
-Wersje pochodzą z~plików \texttt{gradle/libs.versions.toml} i~\texttt{compose.yaml}.
+W~projekcie Javowym zastosowano zarządzanie wersjami bibliotek przy wykorzystaniu centralnego
+dla~projektu pliku TOML z~ich wersjami (\texttt{gradle/libs.versions.toml}).
 Biblioteki zarządzane przez Spring Boot mają wersję z~jego zestawienia (BOM).
+Zastosowano także \texttt{compose.yaml} dla obrazów Dockerowych.
 
-\begin{table}[H]
-  \centering
-  \caption{Technologie i~biblioteki.}
-  \label{tab:technologie}
+\begin{center}
   \small
   \begin{tabularx}{\textwidth}{@{}p{3.9cm}p{2.7cm}X@{}}
     \toprule
@@ -37,4 +36,4 @@ Biblioteki zarządzane przez Spring Boot mają wersję z~jego zestawienia (BOM).
     Bruno & -- & kolekcja żądań i~scenariusz \\
     \bottomrule
   \end{tabularx}
-\end{table}
+\end{center}

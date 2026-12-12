@@ -1,0 +1,21 @@
+@startuml
+!include include/style.puml
+skinparam wrapWidth 200
+skinparam maxMessageSize 200
+skinparam nodesep 15
+skinparam ranksep 40
+left to right direction
+
+rectangle "User Service\nuser.created" as US
+rectangle "Group Service\ngroupinvite.created\ngroupinvite.accepted" as GS
+rectangle "Expense Service\nexpense.created\nrepayment.created" as ES
+queue "RabbitMQ\ntabkeeper.events\n5 trwałych kolejek" as MQ
+rectangle "Notification\nService" as NS
+rectangle "Mailpit\nSMTP :1025" as MP
+
+US ..> MQ
+GS ..> MQ
+ES ..> MQ
+MQ ..> NS
+NS --> MP : SMTP
+@enduml

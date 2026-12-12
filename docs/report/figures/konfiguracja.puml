@@ -1,0 +1,23 @@
+@startuml
+!include include/style.puml
+skinparam wrapWidth 300
+skinparam maxMessageSize 300
+skinparam nodesep 30
+skinparam ranksep 90
+left to right direction
+
+rectangle "confignet (sieć wewnętrzna, bez dostępu z zewnątrz)" {
+  rectangle "Brama API" as GW
+  rectangle "User Service" as US
+  rectangle "Group Service" as GS
+  rectangle "Expense Service" as ES
+  rectangle "Notification Service" as NS
+  rectangle "Config Server\n:8888\nodczyt: /config (pliki YAML)" as CS
+}
+
+GW --> CS : http://config-server:8888/tabkeeper-gateway/default
+US --> CS : http://config-server:8888/tabkeeper-user-service/default
+GS --> CS : http://config-server:8888/tabkeeper-group-service/default
+ES --> CS : http://config-server:8888/tabkeeper-expense-service/default
+NS --> CS : http://config-server:8888/tabkeeper-notification-service/default
+@enduml

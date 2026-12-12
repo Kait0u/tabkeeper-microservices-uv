@@ -1,0 +1,260 @@
+\reportchapter{Realizacja wymagań}
+\label{ch:wymagania}
+
+Tabela~\ref{tab:wymagania} zestawia punkty z~listy zadania; elementy dobrowolne oznaczono gwiazdką.
+
+\begin{table}[H]
+  \centering
+  \caption{Realizacja wymagań zadania.}
+  \label{tab:wymagania}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.6cm}>{\raggedright\arraybackslash}p{5.2cm}c>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Nr} & \textbf{Element} & \textbf{Stan} & \textbf{Uwagi (rozdział)} \\
+    \midrule[0.8pt]
+    1 & Podstawowe mikrousługi & \stateDone & cztery usługi; użytkownik bez edycji i~usuwania (\ref{ch:user}--\ref{ch:notification}) \\
+    \midrule[0.2pt]
+    2 & Trwałość danych i~buforowanie & \stateDone & PostgreSQL (zamiast H2) z~Flyway, Caffeine (\ref{sec:cache}) \\
+    \midrule[0.2pt]
+    3 & Wykrywanie usług & \stateDone & Eureka (\ref{ch:architektura}) \\
+    \midrule[0.2pt]
+    4 & Brama API & \stateDone & własna brama zamiast Spring Cloud Gateway, bo wymagane jest mapowanie JSON na gRPC (\ref{ch:brama}) \\
+    \midrule[0.2pt]
+    5 & Komunikacja między usługami & \stateDone & gRPC i~RabbitMQ (\ref{ch:architektura}) \\
+    \midrule[0.2pt]
+    6 & Konteneryzacja & \stateDone & Docker Compose, bez Kubernetes (\ref{ch:uzytkowanie}) \\
+    \midrule[0.2pt]
+    7 & Scentralizowana konfiguracja* & \stateDone & Config Server (\ref{sec:konfiguracja}) \\
+    \midrule[0.2pt]
+    8 & Uwierzytelnianie i~autoryzacja* & \stateDone & JWT (\ref{sec:uwierzytelnianie}) \\
+    \midrule[0.2pt]
+    9 & Odporność na awarie* & \statePartial & terminy, 503/504 (\ref{sec:odpornosc}) \\
+    \midrule[0.2pt]
+    10 & Śledzenie rozproszone* & \stateDone & Jaeger (\ref{sec:sledzenie}) \\
+    \midrule[0.2pt]
+    11 & Architektura zdarzeniowa* & \stateDone & RabbitMQ (\ref{sec:zdarzenia}) \\
+    \midrule[0.2pt]
+    12 & Równoważenie obciążenia* & \stateNone & kierunek rozwoju (\ref{sec:rozwoj}) \\
+    \midrule[0.2pt]
+    13 & Testowanie mikrousług* & \statePartial & Testcontainers, Bruno (\ref{ch:testowanie}) \\
+    \midrule[0.2pt]
+    14 & Monitorowanie i~logowanie* & \stateDone & Prometheus, Grafana (\ref{sec:monitoring}) \\
+    \midrule[0.2pt]
+    15 & Wersjonowanie API* & \stateDone & \texttt{/api/v1}, protobuf \texttt{v1} (\ref{sec:wersjonowanie}) \\
+    \midrule[0.2pt]
+    16 & Wdrażanie i~skalowanie* & \statePartial & kontenery bez skalowania (\ref{sec:rozwoj}) \\
+    \midrule[0.2pt]
+    17 & Dobre praktyki bezpieczeństwa* & \statePartial & HTTPS bramy (\ref{sec:https}) \\
+    \bottomrule
+  \end{tabularx}
+
+  \smallskip
+  {\small Stan: \stateDone{} zrealizowano, \statePartial{} częściowo, \stateNone{} nie zrealizowano. \\ Gwiazdką oznaczono elementy dobrowolne.\par}
+\end{table}
+
+\newpage
+\section{Zrealizowane elementy dobrowolne}
+\label{sec:dobrowolne}
+
+Pod nagłówkiem każdego elementu podano jego pozycję z~listy zadania. Szczegółowa dokumentacja
+znajduje się w~katalogu \texttt{docs} repozytorium.
+
+\subsection{Scentralizowana konfiguracja}
+\label{sec:konfiguracja}
+\taskitem{7}{Centralized Configuration}
+
+Konfigurację wszystkich usług serwuje \textbf{Spring Cloud Config Server}. Pliki YAML
+(wspólny \texttt{application.yaml} i~plik każdej aplikacji) leżą w~repozytorium
+i~są podłączone do kontenera tylko do odczytu. Usługi pobierają je \emph{raz, przy starcie},
+a~zmienne środowiskowe mają pierwszeństwo przed plikami serwera. \textbf{Sekretów na serwerze
+nie ma}: pliki zawierają tylko wyrażenia typu \texttt{\$\{AUTH\_JWT\_SECRET\}}, które usługa
+rozwiązuje ze zmiennych środowiskowych pochodzących z~ignorowanego przez Git pliku
+\texttt{.env}. Serwer działa w~wewnętrznej sieci \texttt{confignet} razem z~pięcioma klientami (rysunek~\ref{fig:konfiguracja}), a~usługi startują dopiero, gdy jest zdrowy. Zmiana wartości w~pliku centralnym działa po restarcie usługi, bez
+ponownego budowania obrazu; nie ma odświeżania na żywo ani uwierzytelniania samego serwera.
+Chroni go izolacja sieciowa.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{konfiguracja}
+  \caption{Pobieranie konfiguracji przy starcie.}
+  \label{fig:konfiguracja}
+\end{figure}
+
+\subsection{Uwierzytelnianie i~autoryzacja}
+\label{sec:uwierzytelnianie}
+\taskitem{8}{Authentication and Authorization}
+
+Tokeny JWT podpisuje algorytmem HS256 User Service (przebieg logowania, rotacja tokenów
+i~tokeny usługowe opisano w~rozdziale~\ref{ch:user}). Brama oraz User, Group i~Expense Service
+weryfikują je lokalnie; Notification Service nie zna sekretu podpisu i~używa wyłącznie
+własnych danych maszynowych. Do konfiguracji trafiają tylko skróty sekretów usług, a~każda
+usługa-odbiorca sama określa, które metody może wywołać dany klient maszynowy
+(\emph{receiver-owned grants}): token Notification Service nie pozwala np.\ zapisać wydatku.
+\newpage
+Autoryzacja zasobów jest wykonywana \textbf{w~usługach, nie tylko w~bramie}, a~tożsamość
+zawsze pochodzi z~tokenu, nigdy z~treści żądania: podanie cudzego identyfikatora kończy się
+odmową (403). Tabela~\ref{tab:autoryzacja} podaje przykładowe reguły.
+
+\begin{table}[H]
+  \centering
+  \caption{Przykładowe reguły dostępu.}
+  \label{tab:autoryzacja}
+  \small
+  \begin{tabularx}{\textwidth}{@{}p{5.4cm}X@{}}
+    \toprule
+    Operacja & Reguła \\
+    \midrule
+    Odczyt grupy, wydatków, sald & użytkownik należy do grupy \\
+    Zaproszenie do grupy & użytkownik jest właścicielem grupy \\
+    Odczyt i~przyjęcie zaproszenia & użytkownik jest zaproszonym \\
+    Zapis wydatku & użytkownik jest płacącym i~członkiem grupy \\
+    Zapis spłaty & zgłaszający jest spłacającym lub odbiorcą \\
+    Profil użytkownika & tylko właściciel konta (wyjątek: Notification Service) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Ograniczenia: wspólny sekret HS256 pozwala każdemu weryfikatorowi podrobić tożsamość (w~produkcji
+należałoby użyć podpisu asymetrycznego), brak limitu prób logowania, brak natychmiastowego
+unieważniania tokenu dostępu i~brak szyfrowania ruchu między usługami.
+
+\subsection{Śledzenie rozproszone}
+\label{sec:sledzenie}
+\taskitem{10}{Distributed Tracing}
+
+Micrometer Tracing z~OpenTelemetry wysyła spany przez OTLP/HTTP do \textbf{Jaegera}
+(port 16686) i~nadaje całej czynności użytkownika, np.\ zapisowi wydatku, jeden
+identyfikator (rysunek~\ref{fig:jaeger}). Kontekst śladu jest przenoszony przez HTTP, gRPC i~nagłówki wiadomości
+RabbitMQ. Kanały wychodzące gRPC budowane są ręcznie (adresy pochodzą z~Eureki), więc
+każdy ma jawnie dołączony interceptor obserwacji.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{jaeger-slad}
+  \caption{Ślad żądania o~salda grupy w~Jaegerze: brama, Expense Service i~dwa wywołania Group Service.}
+  \label{fig:jaeger}
+\end{figure}
+
+Po przejściu scenariusza z~26 żądań każde z~nich dało jeden spójny ślad bez błędnych
+spanów, obejmujący REST, gRPC i~RabbitMQ (zapis wydatku angażuje wszystkie pięć usług),
+a~linie logów zawierały identyfikator śladu. Próbkowanie wynosi 100\%, a~ślady są
+trzymane w~pamięci Jaegera i~giną przy jego restarcie.
+
+\newpage
+\subsection{Architektura zdarzeniowa}
+\label{sec:zdarzenia}
+\taskitem{11}{Event-Driven Architecture}
+
+Powiadomienia realizowane są asynchronicznie przez RabbitMQ: producent po zapisie
+publikuje zdarzenie i~od razu odpowiada klientowi, a~Notification Service przetwarza je
+niezależnie (rozdział~\ref{ch:notification}, rysunek~\ref{fig:zdarzenia}). Nowych odbiorców zdarzeń można dodać bez zmian
+w~producentach. Zdarzenia niosą identyfikatory, czas i~unikalny identyfikator zdarzenia,
+a~nie dane osobowe. W~scenariuszu testowym wszystkie 10 wiadomości trafiły do Mailpit
+z~właściwymi adresatami.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\linewidth]{zdarzenia}
+  \caption{Przepływ zdarzeń asynchronicznych.}
+  \label{fig:zdarzenia}
+\end{figure}
+
+\subsection{Bezpieczeństwo: HTTPS bramy}
+\label{sec:https}
+\taskitem{17}{Security Best Practices}
+
+Przez bramę przechodzą hasła i~tokeny, więc obsługuje ona \textbf{wyłącznie HTTPS} (port 8443).
+Certyfikat wystawia lokalny urząd certyfikacji (CA) utworzony skryptem na potrzeby projektu:
+klient ufa CA raz, a~certyfikat bramy można wymienić bez zmian po jego stronie. Do kontenera
+bramy trafiają tylko certyfikat i~klucz bramy, bez klucza CA, a~klucze są ignorowane przez Git.
+Działanie sprawdzono w~Bruno z~włączoną weryfikacją certyfikatu. Element obejmuje tylko ruch
+zewnętrzny: gRPC, RabbitMQ, bazy i~narzędzia monitoringu działają bez szyfrowania wewnątrz
+sieci Docker (kierunek rozwoju, sekcja~\ref{sec:rozwoj}).
+
+\subsection{Buforowanie danych}
+\label{sec:cache}
+\taskitem{2}{Data Persistence and Caching (część dotycząca buforowania)}
+
+Notification Service buduje każdy e-mail z~danych pobranych przez gRPC od User i~Group
+Service, a~te same użytkownik i~grupa powtarzają się w~kolejnych zdarzeniach. Dane kontaktowe
+użytkowników i~nazwy grup są więc krótko buforowane w~pamięci (Spring Cache z~Caffeine); w~jednym
+przebiegu scenariusza liczba wyszukiwań spadła z~10 do 3. Celowo \textbf{nie buforuje się}
+danych wpływających na decyzje: członkostwa sprawdzanego w~Expense Service (nieaktualne dane
+mogłyby błędnie zezwolić lub odmówić) ani sald, wydatków i~spłat.
+
+\clearpage
+\subsection{Monitorowanie i~logowanie}
+\label{sec:monitoring}
+\taskitem{14}{Monitoring and Logging}
+
+Usługi gRPC nie wystawiają punktu HTTP do odpytywania, więc każda \textbf{wysyła} metryki do
+Prometheusa protokołem OTLP co 10 sekund, tą samą biblioteką co ślady. Automatycznie mierzone
+są zasoby JVM, żądania REST bramy, wywołania gRPC, obsługa RabbitMQ i~trafienia pamięci
+podręcznej. \textbf{Grafana} ma 10-panelowy pulpit (ruch, błędy, opóźnienia p95, zdarzenia,
+pamięć podręczna, zasoby), tworzony z~plików, więc nie wymaga ręcznej konfiguracji (rysunek~\ref{fig:grafana}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\linewidth]{grafana-pulpit}
+  \caption{Pulpit Grafany z~metrykami usług.}
+  \label{fig:grafana}
+\end{figure}
+
+Logi przegląda się w~\textbf{Dozzle} (rysunek~\ref{fig:dozzle}); każda linia ma identyfikator śladu. Sprawdzono, że
+logi nie zawierają sekretów, tokenów ani skrótów haseł, a~adresy e-mail zastąpiono w~nich
+znacznikiem \texttt{[email]}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\linewidth]{dozzle-logi}
+  \caption{Logi Group Service w~Dozzle; w~każdej linii widoczny identyfikator śladu.}
+  \label{fig:dozzle}
+\end{figure}
+
+\subsection{Wersjonowanie API}
+\label{sec:wersjonowanie}
+\taskitem{15}{API Versioning}
+
+REST ma prefiks \texttt{/api/v1}, a~pakiety protobuf kończą się na \texttt{v1}
+(np.\ \texttt{tabkeeper.group.v1}). Obiekty REST są oddzielone od komunikatów protobuf.
+Dodanie operacji lub pola (z~nowym numerem) nie zmienia wersji, a~usunięcie lub zmiana
+znaczenia pola wymaga wersji \texttt{v2} wdrażanej obok \texttt{v1}. Ponadto, zastosowany gRPC z protobuf
+znacząco wspiera wersjonowanie, gdyż jest ono częścią jego konstrukcji. Przestrzeganie tych reguł
+wobec samego kontraktu bramy obecnie nie jest wymuszane narzędziowo.
+
+\subsection{Odporność na awarie}
+\label{sec:odpornosc}
+\taskitem{9}{Resilience and Fault Tolerance}
+
+System ogranicza skutki awarii pojedynczego elementu na kilka sposobów:
+\begin{itemize}
+  \item \textbf{Terminy wywołań.} Każde wywołanie gRPC z~bramy ma termin (3 s dla odczytu,
+    5 s dla zapisu), więc spowolniona usługa kończy się odpowiedzią 504, a~niedostępna - 503,
+    zamiast zawieszać żądanie klienta.
+  \item \textbf{Odnajdywanie usług.} Adresy pochodzą z~Eureki i~są odświeżane co 5 sekund,
+    a~zastąpione połączenia są zamykane, więc zrestartowana usługa jest odnajdywana bez zmian
+    konfiguracji. Błąd, w~którym po zmianie adresów IP ruch trafiał do niewłaściwej usługi,
+    usunięto, nadając usługom odrębne nazwy i~porty (9090, 9091, 9092).
+  \item \textbf{Odizolowanie powiadomień.} Zdarzenia trafiają do trwałych kolejek, więc zapis
+    wydatku nie zależy od poczty ani od Notification Service, a~zdarzenia czekają, aż usługa
+    wróci.
+  \item \textbf{Spójność przy błędach.} Transakcje są wycofywane przy błędzie (np.\ spłata
+    ponad dług), a~zdarzenie jest publikowane dopiero po zatwierdzeniu, więc nikt nie dostaje
+    powiadomienia o~operacji, która się nie powiodła.
+\end{itemize}
+Sprawdzono to testem awarii: po zatrzymaniu Group Service wskaźnik „usługi raportujące”
+w~Grafanie spadł z~5 do 4, utworzenie grupy zwróciło 503, a~Prometheus zarejestrował błędy
+HTTP 503 i~gRPC \texttt{UNAVAILABLE}. Po uruchomieniu usługi wskaźnik wrócił do 5.
+
+\section{Kierunki rozwoju}
+\label{sec:rozwoj}
+
+\begin{itemize}
+  \item więcej testów, w~tym automatyczny scenariusz pełnego przepływu;
+  \item wzorzec \emph{outbox}, by zdarzenie nie ginęło, gdy broker jest niedostępny w~chwili
+    zatwierdzenia transakcji;
+  \item TLS, a~następnie mTLS między usługami;
+  \item spójny kontrakt API: wydatki i~spłaty konsekwentnie zagnieżdżone w~grupie;
+  \item skalowanie poziome z~równoważeniem obciążenia;
+  \item gotowa brama z~transkodowaniem JSON na gRPC.
+\end{itemize}
