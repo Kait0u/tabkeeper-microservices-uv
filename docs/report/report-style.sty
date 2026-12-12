@@ -2,10 +2,18 @@
 \ProvidesPackage{report-style}[2026/12/12 Polish report style for Tabkeeper]
 
 \RequirePackage[a4paper,left=30mm,right=25mm,top=25mm,bottom=25mm,headheight=14pt]{geometry}
-\RequirePackage[T1]{fontenc}
-\RequirePackage[utf8]{inputenc}
+\RequirePackage{iftex}
+% Polskie znaki muszą działać niezależnie od silnika (pdfLaTeX, XeLaTeX, LuaLaTeX).
+% pdfLaTeX: czcionki T1 + wejście UTF-8. XeLaTeX/LuaLaTeX: fontspec (domyślnie
+% Latin Modern w wersji OpenType). Samo T1 w tych silnikach gubi litery ą, ę, ł, ń...
+\ifPDFTeX
+  \RequirePackage[T1]{fontenc}
+  \RequirePackage[utf8]{inputenc}
+  \RequirePackage{lmodern}
+\else
+  \RequirePackage{fontspec}
+\fi
 \RequirePackage[polish]{babel}
-\RequirePackage{lmodern}
 \RequirePackage{microtype}
 \RequirePackage{indentfirst}
 \RequirePackage{amsmath,amssymb}
@@ -85,17 +93,23 @@
   numbers=left,
   numberstyle=\tiny\color{black},
   numbersep=8pt,
-  showstringspaces=false,
-  % Polskie znaki w listingach: bez tego listings gubi litery UTF-8.
-  inputencoding=utf8,
-  extendedchars=true,
-  literate=
-    {ą}{{\k{a}}}1 {Ą}{{\k{A}}}1 {ć}{{\'c}}1 {Ć}{{\'C}}1
-    {ę}{{\k{e}}}1 {Ę}{{\k{E}}}1 {ł}{{\l}}1 {Ł}{{\L}}1
-    {ń}{{\'n}}1 {Ń}{{\'N}}1 {ó}{{\'o}}1 {Ó}{{\'O}}1
-    {ś}{{\'s}}1 {Ś}{{\'S}}1 {ź}{{\'z}}1 {Ź}{{\'Z}}1
-    {ż}{{\.z}}1 {Ż}{{\.Z}}1
+  showstringspaces=false
 }
+
+% Polskie znaki w listingach (pdfLaTeX): bez tego listings gubi litery UTF-8.
+% XeLaTeX i LuaLaTeX przekazują znaki Unicode bez tego zabiegu.
+\ifPDFTeX
+  \lstset{
+    inputencoding=utf8,
+    extendedchars=true,
+    literate=
+      {ą}{{\k{a}}}1 {Ą}{{\k{A}}}1 {ć}{{\'c}}1 {Ć}{{\'C}}1
+      {ę}{{\k{e}}}1 {Ę}{{\k{E}}}1 {ł}{{\l}}1 {Ł}{{\L}}1
+      {ń}{{\'n}}1 {Ń}{{\'N}}1 {ó}{{\'o}}1 {Ó}{{\'O}}1
+      {ś}{{\'s}}1 {Ś}{{\'S}}1 {ź}{{\'z}}1 {Ź}{{\'Z}}1
+      {ż}{{\.z}}1 {Ż}{{\.Z}}1
+  }
+\fi
 
 % Languages that appear in the report's listings (keep listings ASCII-only).
 \lstdefinelanguage{YAML}{
