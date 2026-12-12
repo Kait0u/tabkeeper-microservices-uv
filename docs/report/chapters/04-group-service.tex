@@ -51,13 +51,4 @@ z~User Service (zwraca tylko identyfikator i~nazwę wyświetlaną). Group Servic
 zaproszenie osoby, która już jest członkiem, oraz duplikat oczekującego zaproszenia.
 Zaproszenie powstaje w~stanie \texttt{PENDING} i~wywołuje \texttt{groupinvite.created}.
 Przyjęcie zmienia stan na \texttt{ACCEPTED}, zapisuje czas odpowiedzi i~dodaje członkostwo
-w~jednej transakcji, po czym publikowane jest \texttt{groupinvite.accepted}
-(rysunek~\ref{fig:group-stany}). Stany \texttt{DECLINED} i~\texttt{REVOKED} istnieją
-w~schemacie i~kontrakcie, ale żadna operacja ich jeszcze nie ustawia.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.6\linewidth]{group-zaproszenie-stany}
-  \caption{Stany zaproszenia do grupy.}
-  \label{fig:group-stany}
-\end{figure}
+w~jednej transakcji, po czym publikowane jest \texttt{groupinvite.accepted}.

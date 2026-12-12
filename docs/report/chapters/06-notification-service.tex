@@ -37,4 +37,4 @@ identyfikatory. Brakujące dane (imię i~adres użytkownika z~User Service, nazw
 z~Group Service) pobierane są przez gRPC, a~wyniki buforowane krótko w~pamięci
 (sekcja~\ref{sec:cache}). Następnie silnik Thymeleaf wypełnia jeden z~dziewięciu szablonów
 HTML (osobny dla płacącego i~dla pozostałych uczestników), a~wiadomość trafia przez SMTP do
-Mailpit. Adresy e-mail nie krążą więc po kolejce, a~dane są aktualne w~chwili wysyłki.
+Mailpit, lokalnego serwera przechwytującego pocztę i~pokazującego ją w~przeglądarce. Adresy e-mail nie krążą więc po kolejce, a~dane są aktualne w~chwili wysyłki.

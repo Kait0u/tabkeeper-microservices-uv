@@ -1,9 +1,7 @@
 \reportchapter{Wprowadzenie i opis problemu}
 \label{ch:wprowadzenie}
 
-\section{Cel projektu i opis problemu}
-
-Dokument opisuje projekt zaliczeniowy z~przedmiotu „Programowanie aplikacji internetowych
+Niniejszy dokument opisuje projekt zaliczeniowy z~przedmiotu „Programowanie aplikacji internetowych
 opartych o~mikrousługi”. Wytyczne dopuszczają własny temat zamiast platformy handlu
 elektronicznego, więc zrealizowano \textbf{Tabkeeper}: aplikację do rozliczania wspólnych
 wydatków w~grupach osób.
@@ -11,11 +9,11 @@ wydatków w~grupach osób.
 Przy kilku wspólnych rachunkach opłacanych przez różne osoby łatwo stracić rachubę, kto komu
 i~ile jest winien. Skutkiem są wzajemne przelewy drobnych kwot albo rezygnacja z~dokładnego
 rozliczenia. Tabkeeper zapisuje wydatki i~spłaty grupy i~w~każdej chwili pokazuje, kto komu
-jest dłużny. Użytkownicy zakładają grupy, zapraszają do nich innych, rejestrują wydatki
-z~podziałem kosztów oraz spłaty, a~o~zdarzeniach dostają powiadomienia e-mail.
+jest dłużny. Użytkownicy zakładają grupy, zapraszają do nich innych, rejestrują wydatki z~podziałem
+kosztów oraz spłaty, a~o~zdarzeniach dostają powiadomienia e-mail.
 
-\section{Przykładowy scenariusz}
-\label{sec:scenariusz}
+\bigskip
+\noindent\textbf{Przykładowy scenariusz}\par\smallskip
 
 Alice, Bob, Celine i~Don wybrali się razem na wycieczkę samochodową. W~jej trakcie
 poniesiono cztery wydatki, zestawione w~tabeli~\ref{tab:wydatki-przyklad}.
@@ -61,30 +59,6 @@ i~po skompensowaniu.
   \end{tabularx}
 \end{table}
 
-Zapis „Alice $\rightarrow$ Bob: 15” oznacza, że Alice jest winna Bobowi 15 USD. W~efekcie
+Zasady rozliczania opisano w~rozdziale~\ref{ch:expense}. Zapis „Alice $\rightarrow$ Bob: 15” oznacza, że Alice jest winna Bobowi 15 USD. W~efekcie
 z~dziesięciu pierwotnych zobowiązań pozostaje pięć, a~suma długów Dona wynosi 24 USD, co
 zgadza się z~bilansem jego udziałów (32 USD) pomniejszonym o~to, co sam zapłacił (8 USD).
-
-\section{Przyjęte zasady rozliczania}
-\label{sec:zasady}
-
-Poniższe zasady są stosowane w~implementacji (algorytmy opisano w~rozdziale~\ref{ch:expense}):
-
-\begin{itemize}
-  \item \textbf{Kompensacja.} Nowy wydatek najpierw pomniejsza istniejący dług w~przeciwnym
-    kierunku, a~dopiero nadwyżka tworzy nowy. Dwie osoby nigdy nie są więc jednocześnie
-    swoimi dłużnikami.
-  \item \textbf{FIFO.} Spłata zalicza się na poczet długów od najstarszego do najnowszego.
-  \item \textbf{Grupa jako granica rozliczeń.} Każda grupa ma jedną walutę, ustaloną przy
-    jej utworzeniu, i~jest rozliczana niezależnie od pozostałych.
-  \item \textbf{Dokładne kwoty.} Kwoty są liczbami dziesiętnymi o~stałej precyzji,
-    a~nie zmiennoprzecinkowymi.
-\end{itemize}
-
-\section{Zakres funkcjonalny}
-
-Aplikacja obejmuje: rejestrację, logowanie i~uwierzytelnianie tokenami JWT; zakładanie grup
-i~zapraszanie do nich (zaproszenie przyjmuje tylko zaproszona osoba); rejestrowanie wydatków
-z~podziałem kosztów i~spłat długów; prezentację sald oraz historii wydatków i~spłat;
-powiadomienia e-mail o~założeniu konta, zaproszeniu i~jego przyjęciu, nowym wydatku
-i~spłacie.

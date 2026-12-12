@@ -5,7 +5,10 @@ Aplikacja spełnia założony zakres, a~dalszy rozwój mógłby iść w~następu
 \begin{itemize}
   \item \textbf{skalowanie i~równoważenie obciążenia} - uruchamianie wielu instancji usług
     za Eureką z~rozkładaniem ruchu między nie;
-  \item \textbf{odporność} - ponawianie wywołań i~wyłączniki obwodu;
+  \item \textbf{odporność} - ponawianie wywołań, wyłączniki obwodu oraz wzorzec \emph{outbox}:
+    zdarzenia są publikowane po zatwierdzeniu transakcji, więc niedostępność brokera
+    w~tej chwili oznacza dziś utratę zdarzenia, a~zapis zdarzenia w~tej samej transakcji
+    i~jego późniejsze wysłanie by to wykluczyły;
   \item \textbf{bezpieczeństwo} - szyfrowanie ruchu między usługami (TLS), podpis tokenów
     kluczem asymetrycznym i~ograniczanie liczby prób logowania;
   \item \textbf{pełny cykl zaproszeń i~zarządzanie danymi} - odrzucanie i~wycofywanie zaproszeń

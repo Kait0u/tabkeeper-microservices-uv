@@ -1,12 +1,11 @@
 \reportchapter{Architektura systemu}
 \label{ch:architektura}
-
-\section{Przegląd architektury}
 \label{sec:przeglad}
 
-Tabkeeper składa się z~niezależnych usług, z~których każda odpowiada za jeden obszar
-biznesowy, działa we własnym kontenerze i~ma własną bazę danych, jeśli przechowuje dane.
-Rysunek~\ref{fig:architektura} przedstawia całość.
+Tabkeeper składa się z~niezależnych usług komunikujących się przez sieć
+(rysunek~\ref{fig:architektura}). Klient rozmawia wyłącznie z~\textbf{bramą API}, która
+przyjmuje żądania REST przez HTTPS, weryfikuje tokeny JWT i~tłumaczy je na wywołania gRPC.
+Zakres czterech mikrousług opisują rozdziały \ref{ch:user}--\ref{ch:notification}.
 
 \begin{figure}[H]
   \centering
@@ -17,20 +16,22 @@ Rysunek~\ref{fig:architektura} przedstawia całość.
   \label{fig:architektura}
 \end{figure}
 
-Klient (Swagger UI lub kolekcja Bruno) komunikuje się wyłącznie z~\textbf{bramą API}, która
-przyjmuje żądania REST przez HTTPS, weryfikuje tokeny JWT i~tłumaczy je na wywołania gRPC.
-Logikę biznesową realizują cztery mikrousługi: \textbf{User Service} (użytkownicy, logowanie,
-tokeny), \textbf{Group Service} (grupy, członkostwa, zaproszenia), \textbf{Expense Service}
-(wydatki, spłaty, salda) i~\textbf{Notification Service} (e-maile wysyłane w~reakcji na
-zdarzenia). Trzy pierwsze mają własne bazy PostgreSQL 18, a~Notification Service nie
-przechowuje danych. Wiadomości trafiają do Mailpit, lokalnego serwera SMTP, który
-przechwytuje pocztę i~pokazuje ją w~przeglądarce.
+Usługi napisano w~Javie 25 ze Spring Boot 4 jako moduły jednego repozytorium Gradle, a~wspólny
+kod (kontrakty gRPC, biblioteka uwierzytelniania) trafia do modułów współdzielonych.
+Całość jest skonteneryzowana i uruchamia poleceniem Docker Compose.
 
-Usługi napisano w~Javie 25 ze Spring Boot 4 i~zbudowano Gradle jako moduły jednego
-repozytorium. Wspólny kod (kontrakty gRPC, biblioteka uwierzytelniania) trafia do modułów
-współdzielonych.
+Każda usługa przechowująca dane ma własną bazę PostgreSQL, do której nikt inny nie sięga,
+a~jej strukturę tworzą migracje Flyway uruchamiane przy starcie. Dane innej usługi pobiera się
+przez jej interfejs gRPC, a~obiekty z~różnych usług odwołują się do siebie wyłącznie
+identyfikatorami (UUID). Przykładowo Expense Service nie przechowuje składu grup i~przy
+każdym zapisie pyta o~niego Group Service. Modele danych opisano w~rozdziałach
+\ref{ch:user}--\ref{ch:expense}.
 
 \section{Komunikacja między usługami}
+
+Usługi komunikują się na dwa sposoby. Wywołania synchroniczne (gRPC) służą tam, gdzie
+nadawca potrzebuje odpowiedzi od razu, a~zdarzenia asynchroniczne (RabbitMQ) tam, gdzie
+nie musi na nią czekać. Klient zewnętrzny widzi tylko REST wystawiany przez bramę.
 
 \subsection{gRPC}
 
@@ -67,52 +68,11 @@ jej wywołać (sekcja~\ref{sec:uwierzytelnianie}).
 Tam, gdzie nadawca nie musi czekać na odpowiedź, usługi publikują zdarzenia JSON do
 wymiany \texttt{tabkeeper.events} w~RabbitMQ, skąd trafiają do trwałych kolejek
 Notification Service (lista zdarzeń w~tabeli~\ref{tab:notif-zdarzenia}). Zdarzenie jest
-publikowane dopiero po zatwierdzeniu transakcji, więc nikt nie dostaje powiadomienia
-o~wycofanej operacji. Publikacja nie korzysta z~wzorca \emph{outbox}: gdyby broker był
-niedostępny w~chwili zatwierdzenia, zdarzenie zostałoby utracone.
+publikowane dopiero po zatwierdzeniu transakcji. Ze względu na asynchroniczny charakter komunikacji,
+jakiekolwiek błędy powstałe na tym etapie nie mają wpływu na stabilność aplikacji (przeważnie),
+ani też nie opóźniają wyniku zwracanego klientom przez usługi.
 
-\subsection{Dlaczego podejście hybrydowe}
-
-O~wyborze decyduje pytanie, czy nadawca potrzebuje odpowiedzi. Expense Service musi znać
-członków i~walutę grupy, zanim zapisze wydatek, więc pyta Group Service i~czeka. Wysyłka
-e-maila nie jest warunkiem zapisania wydatku: gdyby poczta nie działała, wydatek powinien
-mimo to zostać zarejestrowany. Dlatego powiadomienia są asynchroniczne.
-
-\section{Dane}
-
-Każda usługa przechowująca dane ma własną bazę PostgreSQL, do której nikt inny nie sięga,
-a~jej strukturę tworzą migracje Flyway uruchamiane przy starcie. Dane innej usługi pobiera się
-przez jej interfejs gRPC, a~obiekty z~różnych usług odwołują się do siebie wyłącznie
-identyfikatorami (UUID). Przykładowo Expense Service nie przechowuje składu grup i~przy
-każdym zapisie pyta o~niego Group Service. Modele danych opisano w~rozdziałach
-\ref{ch:user}--\ref{ch:expense}.
-
-\section{Infrastruktura wspierająca}
-\label{sec:infrastruktura}
-
-Obok usług działają komponenty, które nie realizują logiki biznesowej
-(rysunek~\ref{fig:infrastruktura}): \textbf{Eureka} (rejestr usług: każda usługa zgłasza się
-przy starcie, a~wywołujący pytają o~aktualne adresy), \textbf{Config Server} (ustawienia
-pobierane przy starcie, w~wydzielonej sieci wewnętrznej), \textbf{Jaeger} (ślady żądań),
-\textbf{Prometheus} i~\textbf{Grafana} (metryki i~pulpit) oraz \textbf{Dozzle} (podgląd logów
-kontenerów). Ich działanie opisano w~rozdziale~\ref{ch:dobrowolne}.
-
-\begin{figure}[!htbp]
-  \centering
-  \includegraphics[width=0.85\linewidth]{infrastruktura}
-  \caption{Infrastruktura wspierająca.}
-  \label{fig:infrastruktura}
-\end{figure}
-
-\section{Wdrożenie}
-
-Całość uruchamia jedno polecenie Docker Compose, tworzące 16 kontenerów. Usługi Java
-budowane są do plików JAR w~obrazach opartych na Amazon Corretto 25. Kontenery łączą trzy
-sieci: ogólna (ruch aplikacyjny), wewnętrzna \texttt{confignet} (tylko Config Server
-i~jego klienci) oraz \texttt{mailpit} (tylko Notification Service i~serwer poczty).
-Publicznym punktem wejścia jest brama (port 8443); pozostałe porty są publikowane na
-hoście dla wygody testowania.
-
+\newpage
 \section{Przepływ: dodanie wydatku}
 
 Rysunki~\ref{fig:wydatek} i~\ref{fig:wydatek-powiadomienie} pokazują jedną operację
@@ -140,3 +100,21 @@ grupy (sekcja~\ref{sec:expense-wspolbieznosc}), a~zdarzenie jest publikowane po 
 
 Notification Service uzupełnia zdarzenie danymi, których ono nie niesie (nazwa grupy,
 imię i~adres e-mail uczestników), pobierając je przez gRPC i~buforując krótko w~pamięci.
+
+\section{Infrastruktura wspierająca}
+\label{sec:infrastruktura}
+
+Oprócz usług w systemie działają także komponenty, które nie realizują logiki biznesowej
+(rysunek~\ref{fig:infrastruktura}): \textbf{Eureka} (rejestr usług: każda usługa zgłasza się
+do rejestru, a~wywołujący, zwłaszcza brama, pytają o~aktualne adresy), \textbf{Config Server} (ustawienia
+pobierane przy starcie, w~wydzielonej sieci wewnętrznej), \textbf{Jaeger} (ślady żądań),
+\textbf{Prometheus} i~\textbf{Grafana} (metryki i~pulpit) oraz \textbf{Dozzle} (podgląd logów
+kontenerów). Ich działanie opisano w~rozdziale~\ref{ch:dobrowolne}.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.765\linewidth]{infrastruktura}
+  \caption{Infrastruktura wspierająca.}
+  \label{fig:infrastruktura}
+\end{figure}
+

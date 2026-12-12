@@ -70,6 +70,20 @@ Walidacja (waluta, kwoty, skład uczestników) odbywa się po pobraniu opisu gru
 trzymania. Dalej wiersz grupy jest blokowany, nadawany jest numer sekwencji i~zapisywany
 wydatek z~udziałami, a~po zatwierdzeniu publikowane jest zdarzenie.
 
+\section{Przyjęte zasady rozliczania}
+\label{sec:zasady}
+
+\begin{itemize}
+  \item \textbf{Kompensacja.} Nowy wydatek najpierw pomniejsza istniejący dług w~przeciwnym
+    kierunku, a~dopiero nadwyżka tworzy nowy. Dwie osoby nigdy nie są więc jednocześnie
+    swoimi dłużnikami.
+  \item \textbf{FIFO.} Spłata zalicza się na poczet długów od najstarszego do najnowszego.
+  \item \textbf{Grupa jako granica rozliczeń.} Każda grupa ma jedną walutę, ustaloną przy
+    jej utworzeniu, i~jest rozliczana niezależnie od pozostałych.
+  \item \textbf{Dokładne kwoty.} Kwoty są liczbami dziesiętnymi o~stałej precyzji,
+    a~nie zmiennoprzecinkowymi.
+\end{itemize}
+
 \section{Algorytm wyznaczania sald}
 \label{sec:expense-salda}
 
