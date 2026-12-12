@@ -1,0 +1,57 @@
+\reportchapter{Uruchamianie i~użytkowanie}
+\label{ch:uzytkowanie}
+
+Pełna instrukcja budowania i~konfiguracji znajduje się w~pliku \texttt{README.MD}
+repozytorium. Tu podano jej najważniejsze elementy.
+
+\section{Uruchamianie}
+
+Wymagane są: Java 25, lokalnie zainstalowany Gradle oraz Docker z~Compose. Z~katalogu głównego
+repozytorium:
+
+\begin{enumerate}
+  \item \texttt{gradle build -x test} - zbudowanie aplikacji;
+  \item ustawienie haseł baz danych, RabbitMQ i~sekretów (JWT, dane usług) w~ignorowanym
+    przez Git pliku \texttt{.env} oraz przygotowanie definicji RabbitMQ;
+  \item \texttt{docker/tls/generate-certs.sh} - jednorazowe wygenerowanie certyfikatów bramy;
+  \item \texttt{docker compose up --build} - uruchomienie całego systemu.
+\end{enumerate}
+
+Po starcie dostępne są adresy z~tabeli~\ref{tab:adresy}.
+
+\begin{table}[H]
+  \centering
+  \caption{Adresy usług po uruchomieniu.}
+  \label{tab:adresy}
+  \small
+  \begin{tabularx}{\textwidth}{@{}p{4.2cm}X@{}}
+    \toprule
+    Element & Adres \\
+    \midrule
+    Brama API (REST, Swagger UI) & \texttt{https://localhost:8443} \\
+    User, Group, Expense (gRPC) & porty 9090, 9091, 9092 \\
+    Eureka & \texttt{http://localhost:8761} \\
+    Mailpit (poczta) & \texttt{http://localhost:8025} \\
+    RabbitMQ (panel) & \texttt{http://localhost:15672} \\
+    Jaeger (ślady) & \texttt{http://localhost:16686} \\
+    Grafana, Prometheus & \texttt{http://localhost:3000}, \texttt{http://localhost:9095} \\
+    Dozzle (logi) & \texttt{http://localhost:9999} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Korzystanie z~aplikacji}
+
+Z~aplikacji można korzystać na trzy sposoby:
+\begin{itemize}
+  \item przez \textbf{Swagger UI} (\texttt{https://localhost:8443/swagger-ui.html}), który
+    pozwala wywołać każdą operację REST z~przeglądarki. Przeglądarka musi zaufać
+    lokalnemu urzędowi certyfikacji (\texttt{docker/tls/certs/ca.crt});
+  \item przez kolekcję \textbf{Bruno}, opisaną w~rozdziale~\ref{ch:testowanie};
+  \item bezpośrednio przez gRPC, wywołując wybraną usługę na jej porcie.
+\end{itemize}
+
+Typowy przebieg w~API: rejestracja i~logowanie, założenie grupy, zaproszenie
+drugiego użytkownika (po wyszukaniu go po adresie e-mail), zapis wydatku, odczyt sald
+i~zgłoszenie spłaty. Wiadomości wysłane przez system można obejrzeć w~Mailpit, a~przebieg
+żądania w~Jaegerze i~Grafanie (rozdział~\ref{ch:dobrowolne}).

@@ -1,0 +1,19 @@
+@startuml
+!include include/style.puml
+skinparam wrapWidth 200
+skinparam maxMessageSize 200
+skinparam nodesep 30
+skinparam ranksep 40
+
+rectangle "Brama API oraz\nUser, Group, Expense,\nNotification Service" as APPS
+
+rectangle "Jaeger\n(ślady, UI :16686)" as JAE
+rectangle "Prometheus\n(metryki)" as PRO
+rectangle "Grafana\n(pulpit :3000)" as GRA
+rectangle "Dozzle\n(logi :9999)" as DOZ
+
+APPS --> JAE : spany\nOTLP/HTTP
+APPS --> PRO : metryki\nOTLP/HTTP
+PRO --> GRA : zapytania
+APPS ..> DOZ : logi z identyfikatorem śladu\n(wyjście kontenera)
+@enduml

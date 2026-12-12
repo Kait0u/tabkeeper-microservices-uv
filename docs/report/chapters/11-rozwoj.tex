@@ -1,0 +1,15 @@
+\reportchapter{Kierunki rozwoju}
+\label{ch:rozwoj}
+
+Aplikacja spełnia założony zakres, a~dalszy rozwój mógłby iść w~następujących kierunkach:
+\begin{itemize}
+  \item \textbf{skalowanie i~równoważenie obciążenia} - uruchamianie wielu instancji usług
+    za Eureką z~rozkładaniem ruchu między nie;
+  \item \textbf{odporność} - ponawianie wywołań i~wyłączniki obwodu;
+  \item \textbf{bezpieczeństwo} - szyfrowanie ruchu między usługami (TLS), podpis tokenów
+    kluczem asymetrycznym i~ograniczanie liczby prób logowania;
+  \item \textbf{pełny cykl zaproszeń i~zarządzanie danymi} - odrzucanie i~wycofywanie zaproszeń
+    oraz pełne operacje CRUD na użytkownikach;
+  \item \textbf{brama API} - przejście na gotowe rozwiązanie z~transkodowaniem JSON na gRPC;
+  \item \textbf{testy} - szersze pokrycie i~automatyzacja scenariusza pełnego przepływu.
+\end{itemize}

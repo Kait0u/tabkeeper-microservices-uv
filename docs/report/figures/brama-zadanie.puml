@@ -1,0 +1,29 @@
+@startuml
+!include include/style.puml
+skinparam wrapWidth 300
+skinparam maxMessageSize 300
+
+participant "Klient" as K
+participant "Brama API" as B
+participant "Usługa\n(gRPC)" as U
+
+K -> B : HTTPS, JSON + nagłówek Authorization: Bearer
+B -> B : weryfikacja podpisu i ważności tokenu JWT
+alt token nieprawidłowy lub brak
+  B --> K : 401 Unauthorized
+else token poprawny
+  B -> B : walidacja treści żądania (Bean Validation)
+  B -> B : zamiana JSON na komunikat protobuf
+  B -> U : wywołanie gRPC z tokenem klienta i terminem 3-5 s
+  U -> U : kontrola uprawnień i logika biznesowa
+  alt sukces
+    U --> B : odpowiedź protobuf
+    B -> B : zamiana protobuf na JSON
+    B --> K : 200 lub 201 + JSON
+  else błąd gRPC
+    U --> B : status gRPC
+    B -> B : przypisanie kodu HTTP do statusu gRPC
+    B --> K : 4xx lub 5xx + opis błędu
+  end
+end
+@enduml

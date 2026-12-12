@@ -1,0 +1,51 @@
+\reportchapter{Zestawienie realizacji wymagań}
+\label{ch:wymagania}
+
+Tabela~\ref{tab:wymagania} zestawia elementy z~listy zadania. Numeracja jest zgodna
+z~instrukcją laboratoryjną: elementy 1--6 są obowiązkowe, 7--17 dobrowolne.
+
+\begin{table}[H]
+  \centering
+  \caption{Realizacja wymagań zadania.}
+  \label{tab:wymagania}
+  \small
+  \begin{tabularx}{\textwidth}{@{}rp{3.9cm}p{2.5cm}X@{}}
+    \toprule
+    Nr & Element & Stan & Uwagi (rozdział) \\
+    \midrule
+    1 & Podstawowe mikrousługi & zrealizowano & cztery usługi (\ref{ch:user}--\ref{ch:notification}) \\
+    2 & Trwałość danych i~buforowanie & zrealizowano & PostgreSQL z~Flyway, Caffeine (\ref{sec:cache}) \\
+    3 & Wykrywanie usług & zrealizowano & Eureka (\ref{ch:architektura}) \\
+    4 & Brama API & zrealizowano & własna brama (\ref{ch:brama}) \\
+    5 & Komunikacja między usługami & zrealizowano & gRPC i~RabbitMQ (\ref{ch:architektura}) \\
+    6 & Konteneryzacja & zrealizowano & Docker Compose (\ref{ch:uzytkowanie}) \\
+    7 & Scentralizowana konfiguracja & zrealizowano & Config Server (\ref{sec:konfiguracja}) \\
+    8 & Uwierzytelnianie i~autoryzacja & zrealizowano & JWT (\ref{sec:uwierzytelnianie}) \\
+    9 & Odporność na awarie & częściowo & terminy, 503/504 (\ref{sec:odpornosc}) \\
+    10 & Śledzenie rozproszone & zrealizowano & Jaeger (\ref{sec:sledzenie}) \\
+    11 & Architektura zdarzeniowa & zrealizowano & RabbitMQ (\ref{sec:zdarzenia}) \\
+    12 & Równoważenie obciążenia & nie zrealizowano & kierunek rozwoju (\ref{ch:rozwoj}) \\
+    13 & Testowanie mikrousług & częściowo & Testcontainers, Bruno (\ref{ch:testowanie}) \\
+    14 & Monitorowanie i~logowanie & zrealizowano & Prometheus, Grafana (\ref{sec:monitoring}) \\
+    15 & Wersjonowanie API & zrealizowano & \texttt{/api/v1}, protobuf \texttt{v1} (\ref{sec:wersjonowanie}) \\
+    16 & Wdrażanie i~skalowanie & częściowo & kontenery bez skalowania (\ref{ch:rozwoj}) \\
+    17 & Dobre praktyki bezpieczeństwa & częściowo & HTTPS bramy (\ref{sec:https}) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Odstępstwa od sugestii zadania}
+
+\begin{itemize}
+  \item \textbf{Temat projektu} - zamiast platformy e-commerce zrealizowano własny projekt
+    (rozliczanie wydatków grupowych), na co zadanie pozwala.
+  \item \textbf{Brama} - zamiast Spring Cloud Gateway własna brama oparta na kontrolerach Spring Boot,
+    ponieważ wymagane jest mapowanie JSON na gRPC (rozdział~\ref{ch:brama}).
+  \item \textbf{Baza danych} - PostgreSQL zamiast H2, aby testować na prawdziwej bazie.
+  \item \textbf{Wdrażanie} - Docker Compose zamiast Kubernetes.
+  \item \textbf{Operacje CRUD} - nie każdy zasób ma pełny zestaw operacji; np.\ użytkownik
+    może być utworzony i~odczytany, ale nie zmieniony ani usunięty. Zakres operacji
+    wynika z~potrzeb aplikacji.
+  \item \textbf{Zakres częściowy} - w~elementach 9, 13, 16 i~17 zrealizowano tylko część
+    omawianych w~instrukcji mechanizmów, co opisano w~rozdziałach wskazanych w~tabeli.
+\end{itemize}
